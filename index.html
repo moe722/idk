@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YjL3oddjSRwwu+s224Dipo1Xi9LTV8xAHlbFCTDW7ic='; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://api.dexscreener.com https://api.rugcheck.xyz https://api.anthropic.com https://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://mainnet.helius-rpc.com https://api.jup.ag https://api.telegram.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meme Scout">
+<meta name="theme-color" content="#0b0d0c">
+<title>Meme Scout</title>
+<style>
+:root{color-scheme:dark;--bg:#050407;--p1:rgba(17,11,13,.88);--p2:#1e1416;--line:#33221f;--ink:#fbf3ea;--mute:#a8968d;--acc:#c8f53a;--acc2:#ffb21f;--org:#ff7a1a;--bad:#ff3d3d;--warn:#ffb21f}
+html{background:var(--bg)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:transparent;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.08;margin:0;letter-spacing:-.01em}
+.scroll{overflow-x:auto}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 8% 0%,rgba(255,61,61,.20),transparent 70%),radial-gradient(ellipse 55% 40% at 95% 18%,rgba(255,122,26,.17),transparent 70%),radial-gradient(ellipse 70% 45% at 55% 105%,rgba(200,245,58,.10),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:radial-gradient(1px 1px at 23px 37px,#fff,transparent),radial-gradient(1px 1px at 141px 89px,#ffd9a8,transparent),radial-gradient(1.5px 1.5px at 77px 161px,#fff,transparent),radial-gradient(1px 1px at 189px 13px,#e9ffb0,transparent),radial-gradient(1px 1px at 113px 211px,#ffb38a,transparent),radial-gradient(1.5px 1.5px at 233px 137px,#fff,transparent);background-size:260px 260px}
+h2.g{background:linear-gradient(90deg,var(--bad),var(--org) 45%,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.up{color:var(--acc)}.dn{color:var(--bad)}.mute{color:var(--mute)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--p2);cursor:pointer;font-weight:650}
+.btn.go{background:linear-gradient(135deg,var(--acc),#ffd21f);color:#120c02;border-color:transparent}.btn.stop{background:var(--org);color:#1a0800;border-color:var(--org)}.btn.danger{background:linear-gradient(135deg,var(--bad),var(--org));color:#fff;border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.alarm{background:var(--bad);color:#fff;font-weight:700;padding:14px 18px;text-align:center}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(5,4,7,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:20}
+.logo{display:flex;align-items:center;gap:10px;flex:1}
+.logo b{font-size:20px;font-weight:800}
+.logo svg{width:30px;height:30px}
+.pill{font-size:13px;font-weight:650;padding:5px 10px;border-radius:99px;background:var(--p2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.live{color:var(--acc);border-color:#4d5e17}
+.pill.real{color:#fff;background:linear-gradient(135deg,var(--bad),var(--org));border-color:transparent}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:1px}
+.pill.live .dot{background:var(--acc);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(max-width:520px){#mode{display:none}}@media(max-width:400px){.logo b{display:none}}
+.sa{min-height:44px;padding:0 14px}
+</style>
+<div class="alarm" id="lockBar" hidden style="background:var(--org)">Live mode is on but the bot wallet is locked. Open Wallet and unlock it, or the bot can't buy or sell.</div>
+<div class="alarm" id="tamper" hidden>Security lock: something unknown was added to this page, so the bot stopped. Close the app and reopen it from your own link.</div>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="pl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd21f"/><stop offset=".5" stop-color="#ff7a1a"/><stop offset="1" stop-color="#d4141a"/></radialGradient></defs><circle cx="16" cy="16" r="9" fill="url(#pl)"/><ellipse cx="16" cy="16" rx="15" ry="5" fill="none" stroke="#c8f53a" stroke-width="2" transform="rotate(-20 16 16)"/><circle cx="27" cy="7" r="1.4" fill="#fff"/></svg><b>Meme Scout</b></div>
+  <span class="pill" id="mode">Paper mode</span>
+  <span class="pill" id="status"><span class="dot"></span>Stopped</span>
+  <button class="btn danger sa sellAll">Sell all</button>
+  <button class="btn go" id="run">Start</button>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1280px;margin:0 auto}
+nav{display:flex;flex-direction:column;gap:4px;padding:16px 10px;border-right:1px solid var(--line);position:sticky;top:69px;align-self:start;height:calc(100vh - 69px)}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:var(--mute);font-weight:650}
+nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{background:var(--p2);color:var(--acc)}
+nav button:focus-visible{outline:2px solid var(--acc)}
+main{padding:20px 18px 130px}
+main>section[hidden]{display:none}
+@media(max-width:800px){.wrap{grid-template-columns:minmax(0,1fr)}
+ nav{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);background:rgba(5,4,7,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 2px calc(6px + env(safe-area-inset-bottom));z-index:20;gap:0}
+ nav button{flex:1;flex-direction:column;gap:3px;padding:6px 0;font-size:13px;text-align:center;border-radius:10px}
+ nav button[aria-current=true]{background:none}}
+.h{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+.h h2{font-size:30px;font-weight:800}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h3{font-size:17px;font-weight:750;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.tag{font-size:12.5px;font-weight:750;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.t-buy{background:#2c3a0b;color:var(--acc)}.t-pass{background:#3a2a08;color:var(--acc2)}.t-rug{background:#43100f;color:#ff6a5c}.t-filter{background:#2a201d;color:var(--mute)}.t-score{background:#3d1f08;color:var(--org)}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;border-radius:99px;background:var(--p2);position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c,var(--acc));border-radius:99px}
+.bar b{text-align:right;font-weight:650}
+.empty{color:var(--mute);font-size:15px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:16px}
+</style>
+<div class="wrap">
+<nav id="nav"></nav>
+<main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eqcard{background:radial-gradient(ellipse at 90% 0%,rgba(255,122,26,.28),transparent 60%),radial-gradient(ellipse at 0% 100%,rgba(255,61,61,.22),transparent 60%),#0d0809;border:1px solid #4a2616}
+.big{font-size:clamp(40px,8vw,56px);font-weight:850;line-height:1;letter-spacing:-.03em;margin:6px 0}
+#chart{width:100%;height:170px;display:block;margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi>span{font-size:13.5px;color:var(--mute)}.kpi b{display:block;font-size:24px;font-weight:800;margin-top:2px}
+.auto{display:flex;align-items:center;gap:12px;background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px;flex-wrap:wrap}
+.auto b{font-weight:750}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.step h4{margin:0 0 4px;color:var(--acc);text-shadow:0 0 18px rgba(200,245,58,.35);font-size:18px;font-weight:800}
+.step p{margin:0;color:var(--ink);font-size:15.5px}
+.step small{display:block;color:var(--mute);font-size:13.5px;margin-top:6px}
+</style>
+<section id="home">
+  <div class="hero">
+    <div class="card eqcard">
+      <span class="mute" id="eqLabel">Paper balance</span>
+      <div class="big" id="eq">$50.00</div>
+      <div id="eqchg" class="mute">Press Start to begin scanning</div>
+      <svg id="chart" role="img" aria-label="Balance over time"></svg>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="auto" id="autoBar"></div>
+  <div class="steps" id="steps"></div>
+  <div class="card"><div class="h" style="margin-bottom:8px"><h3 style="margin:0">Live activity</h3><span class="mute" id="last" style="font-size:14px"></span></div><div id="activity" class="list"></div></div>
+  <p class="note" id="msg">Paper mode: trades are simulated with pessimistic fees. Nothing touches a wallet. The bot runs while this app is open; phones pause it when the screen locks.</p>
+</section>
+
+<style>
+.list{display:grid;gap:8px}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.row:hover{border-color:#36403b}.row:focus-visible{outline:2px solid var(--acc)}
+.rt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rt b{font-size:16.5px}
+.why{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.time{font-size:13px;color:var(--mute)}
+.ring{width:44px;height:44px;display:block}
+.ring text{font-size:13px;font-weight:800;fill:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--p1);cursor:pointer;font-weight:650;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--org);color:#ffb27a;background:#2a1408}
+.check{display:flex;gap:8px;margin-bottom:14px}
+.check input{flex:1;min-height:46px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--p1);padding:0 14px}
+</style>
+<section id="scan" hidden>
+  <div class="h"><h2 class="g">Scanner</h2><span class="mute" id="scanCount"></span></div>
+  <div class="check"><input id="mintIn" placeholder="Paste a token address to check it" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Token address"><button class="btn go" id="mintGo">Check</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="feedList"></div>
+</section>
+
+<style>
+.pos{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.pos .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pos .top b{font-size:19px}.pos .chg{font-size:24px;font-weight:800}
+.prog{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--bad) 0 var(--sl),var(--p2) var(--sl) var(--tp),var(--acc) var(--tp));position:relative}
+.prog i{position:absolute;top:-5px;width:4px;height:18px;border-radius:3px;background:var(--ink);left:var(--at)}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:650}
+</style>
+<section id="trades" hidden>
+  <div class="h"><h2 class="g">Trades</h2>
+    <div class="chips" style="margin:0"><button class="btn danger sellAll">Sell all</button></div>
+    <div class="chips" style="margin:0" id="tradeTabs"><button class="chip" data-tt="open" aria-pressed="true">Open</button><button class="chip" data-tt="hist" aria-pressed="false">History</button></div></div>
+  <div id="tOpen" class="list"></div>
+  <div id="tHist" hidden>
+    <div class="chips"><button class="btn" id="csv">Export CSV</button><button class="btn" id="reset">Reset paper account</button></div>
+    <div class="card scroll" style="padding:6px 10px"><table><thead><tr><th>Time</th><th>Token</th><th>Side</th><th>USD</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.brainTop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:700px){.brainTop{grid-template-columns:minmax(0,1fr)}}
+.log{display:grid;gap:8px}
+.logi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.logi:last-child{border:0}
+.logi b{font-weight:700}.logi p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+<section id="brain" hidden>
+  <div class="h"><h2 class="g">AI brain</h2><span class="mute">Learns from every token it follows</span></div>
+  <div class="brainTop" id="brainTop"></div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="card"><h3>What the AI has learned to value</h3><div class="bars" id="imp"></div><p class="note">Green pushes the score up, red pushes it down.</p></div>
+    <div class="card"><h3>Win rate by score</h3><div class="bars" id="bkt"></div><p class="note">From tokens the AI followed after scoring: did they hit take-profit before stop-loss?</p></div>
+  </div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="card"><h3>How trades ended</h3><div class="bars" id="exits"></div></div>
+    <div class="card"><h3>Claude coach</h3><div id="coach"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px"><div class="h" style="margin-bottom:6px"><h3 style="margin:0">Backtest</h3><span class="mute" id="btInfo" style="font-size:14px"></span></div>
+    <p class="note" style="margin:0 0 10px">Replays the real price paths of tokens the bot followed, with whatever settings you try.</p>
+    <div class="fields" id="btForm"></div>
+    <div class="btnrow"><button class="btn go" id="btRun">Run backtest</button><button class="btn" id="btBest">Find best settings</button></div>
+    <div id="btOut" style="margin-top:12px"></div></div>
+  <div class="card"><div class="h" style="margin-bottom:4px"><h3 style="margin:0">Setting changes by AI</h3>
+    <div class="btnrow" style="margin:0"><button class="btn" id="tuneNow">Tune now</button><button class="btn" id="brainReset">Reset brain</button></div></div>
+    <div class="log" id="aiLog"></div></div>
+</section>
+
+<style>
+.wbal{font-size:40px;font-weight:850;letter-spacing:-.02em;margin:4px 0}
+.addr{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.ready{display:grid;gap:8px;margin-top:10px}
+.ri{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.ri svg{width:20px;height:20px;flex:none;margin-top:2px}
+.how{display:grid;gap:10px;counter-reset:h}
+.how div{background:var(--p2);border-radius:14px;padding:12px 14px;font-size:15px}
+.how div b{color:var(--org);margin-right:6px}
+.seg{display:inline-flex;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg span{padding:8px 16px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg span.on{background:var(--acc);color:#120c02}.seg span.onr{background:linear-gradient(135deg,var(--bad),var(--org));color:#fff}
+.pw{display:grid;gap:8px;margin:10px 0}.pw input{min-height:46px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;width:100%}
+.warnbox{background:#2a0e0a;border:1px solid #5a1f14;border-radius:12px;padding:12px;font-size:14.5px;margin:10px 0}
+</style>
+<section id="wallet" hidden>
+  <div class="h"><h2 class="g">Wallet</h2><div class="seg" id="modeSeg"></div></div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="card" id="bot"></div>
+    <div class="card" id="liveCard"></div>
+  </div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="card" id="wConn"></div>
+    <div class="card"><h3>How live trading works</h3>
+      <div class="how">
+        <div><b>01</b>The app makes a separate bot wallet, locked with your password. Your main wallet never connects to the trading engine.</div>
+        <div><b>02</b>You deposit only what you're OK losing.</div>
+        <div><b>03</b>Every trade is simulated first. If it would spend more than the trade size plus fees, it's blocked.</div>
+        <div><b>04</b>Withdraw only sends to your connected Phantom address, and needs your password.</div>
+        <div><b>05</b>Sell all sells every token in the bot wallet and stops the bot.</div>
+      </div></div>
+  </div>
+</section>
+
+<style>
+.sec{display:grid;gap:8px}
+.fp{font-family:ui-monospace,Menlo,monospace;font-size:15px;background:var(--p2);border-radius:12px;padding:12px;overflow-wrap:anywhere;margin-top:10px}
+.grp{margin:22px 0}
+.grp h3{font-size:17px;color:var(--org);margin:0 0 2px}
+.grp>p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.f{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:11px 13px;display:grid;gap:5px;align-content:start}
+.f label{font-size:14.5px;font-weight:650}
+.f small{font-size:13px;color:var(--mute)}
+.f input{font-size:16px;min-height:42px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+.f input[type=checkbox]{width:26px;min-height:26px;accent-color:var(--acc)}
+.lock{font-size:12.5px;color:var(--mute)}.ai{font-size:12.5px;color:var(--acc2)}
+</style>
+<section id="set" hidden>
+  <div class="h"><h2 class="g">Settings</h2></div>
+  <div class="card" style="margin-bottom:14px"><div class="h" style="margin-bottom:6px"><h3 style="margin:0">Security check</h3><button class="btn" id="secRun">Run again</button></div>
+    <div class="sec" id="secList"></div><div id="fp"></div></div>
+  <div class="card"><h3>Presets</h3><p class="note" style="margin:0 0 10px">Only changes exits and scoring. Rug scan and money limits stay as you set them.</p>
+    <div class="btnrow" style="margin:0" id="presets"><button class="btn" data-p="safe">Conservative</button><button class="btn" data-p="mid">Balanced</button><button class="btn" data-p="fast">Aggressive</button></div></div>
+  <div class="card" style="margin-top:14px"><h3>Phone alerts</h3><p class="note" style="margin:0 0 10px">Make a bot with @BotFather in Telegram, paste its token below, send your bot any message, then tap Find my chat ID.</p>
+    <div class="btnrow" style="margin:0"><button class="btn" id="tgFind">Find my chat ID</button><button class="btn go" id="tgTest">Send test alert</button></div></div>
+  <div id="form"></div>
+  <button class="btn" id="defaults">Restore all defaults</button>
+</section>
+
+</main>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:50;display:grid;align-items:end;justify-items:center}
+#sheet[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.panel{position:relative;width:min(640px,100%);max-height:88vh;overflow:auto;background:#120b0d;box-shadow:0 -10px 60px rgba(255,90,26,.18);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:801px){#sheet{align-items:center}.panel{border-radius:24px}}
+.ph{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.ph h3{font-size:24px}
+.x{margin-left:auto}
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.mg div{background:var(--p2);border-radius:12px;padding:10px}.mg span{font-size:12.5px;color:var(--mute);display:block}.mg b{font-size:16px}
+.ck{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ck svg{width:20px;height:20px;margin-top:1px}.ck em{font-style:normal;color:var(--mute);text-align:right}
+.panel h4{margin:16px 0 6px;font-size:15px;color:var(--mute)}
+.aibox{background:#1d1608;border:1px solid #4d3a10;border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
+#toasts{position:fixed;right:16px;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:grid;gap:8px;justify-items:end;pointer-events:none}
+.toast{background:var(--p2);border:1px solid var(--line);border-left:4px solid var(--mute);border-radius:12px;padding:10px 14px;font-size:14.5px;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tin .25s}
+.toast.good{border-left-color:var(--acc)}.toast.warn{border-left-color:var(--org)}.toast.bad{border-left-color:var(--bad)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+@media(min-width:801px){#toasts{bottom:20px;left:auto}}
+</style>
+<div id="sheet" hidden><div class="scrim" id="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-label="Token details" id="sheetBody"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+// ─────────── helpers ───────────
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fin=v=>{const n=+v;return Number.isFinite(n)?n:0};
+const r1=v=>Math.round(v*10)/10;
+const usd=v=>(v<0?"-$":"$")+Math.abs(fin(v)).toFixed(2);
+const big=v=>{v=fin(v);const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(1)+"B":a>=1e6?(v/1e6).toFixed(1)+"M":a>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0)};
+const pct=v=>(fin(v)>=0?"+":"")+fin(v).toFixed(1)+"%";
+const px=v=>{v=fin(v);return v>=1?v.toFixed(4):v.toPrecision(4)};
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?Math.max(1,Math.round(s))+"s ago":s<3600?Math.round(s/60)+"m ago":s<86400?Math.round(s/3600)+"h ago":Math.round(s/86400)+"d ago"};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const B58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const WSOL="So11111111111111111111111111111111111111112";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const OK='<svg viewBox="0 0 20 20" aria-label="pass"><circle cx="10" cy="10" r="9" fill="#2c3a0b"/><path d="M6 10.5l2.6 2.5L14 7.5" stroke="#c8f53a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const NO='<svg viewBox="0 0 20 20" aria-label="fail"><circle cx="10" cy="10" r="9" fill="#43100f"/><path d="M7 7l6 6M13 7l-6 6" stroke="#ff3d3d" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+// ─────────── parameters (min/max are hard safety limits; t = AI may tune) ───────────
+const F=(k,l,d,min,max,h="",t=0)=>({k,l,d,min,max,h,t});
+const SCHEMA=[
+ ["Account","Paper money and hard limits. AI can never change these.",[
+  F("startBalance","Starting balance ($)",50,1,100000,"Applies when you reset the paper account"),
+  F("tradeSize","Size per trade ($)",5,.5,10000),
+  F("maxOpen","Max open positions",3,1,20),
+  F("dailyLoss","Daily loss limit ($)",15,1,100000,"No new trades after this loss today"),
+  F("cooldownMin","Cooldown after a loss (min)",10,0,600),
+  F("simFee","Simulated fee + slippage per side (%)",1.5,0,20)]],
+ ["Exits","Stop-loss and profit taking. The AI may fine-tune these.",[
+  F("stopLoss","Stop-loss (%)",-25,-60,-5,"",1),
+  F("tp1","Take-profit 1 (%)",50,10,300,"",1),
+  F("tp1Frac","Sell at take-profit 1 (% of position)",50,10,90,"",1),
+  F("tp2","Take-profit 2 (%)",100,20,1000,"",1),
+  F("trailOn","Use trailing stop",true),
+  F("trailStart","Trailing starts after gain (%)",30,5,300,"",1),
+  F("trailPct","Trailing distance from peak (%)",20,5,60,"",1),
+  F("maxHold","Max hold time (min)",120,10,1440,"",1)]],
+ ["Rug pull scan","Every check must pass before a buy. AI can never loosen these.",[
+  F("strict","Strict mode (unknown = reject)",true),
+  F("needMintOff","Require mint authority revoked",true),
+  F("needFreezeOff","Require freeze authority revoked",true),
+  F("minLpLocked","Min liquidity burned/locked (%)",90,0,100),
+  F("maxTop10","Max top-10 holders (%)",30,1,100),
+  F("maxSingle","Max single wallet (%)",10,1,100),
+  F("maxInsider","Max creator-linked wallets (%)",15,0,100),
+  F("maxRcScore","Max RugCheck risk score",1000,0,100000,"Raw RugCheck score, higher = riskier"),
+  F("blockDanger","Reject any RugCheck danger flag",true),
+  F("maxWarn","Max RugCheck warnings",3,0,50),
+  F("honeyBuys","Honeypot check: min buys",30,1,10000),
+  F("honeyRatio","Honeypot check: min sells per buy (%)",5,0,100),
+  F("rugLiqDrop","While holding: exit if liquidity drops (%)",40,5,95),
+  F("rugPriceDrop","While holding: exit if 5-min price drops (%)",50,5,95)]],
+ ["Token filters","Which tokens are worth scoring.",[
+  F("minLiq","Min liquidity ($)",10000,0,1e9),
+  F("maxLiq","Max liquidity ($)",500000,0,1e10),
+  F("minFdv","Min market cap ($)",20000,0,1e10),
+  F("maxFdv","Max market cap ($)",5000000,0,1e12),
+  F("minAge","Min pair age (min)",5,0,10000),
+  F("maxAge","Max pair age (min)",1440,1,100000),
+  F("minVolH1","Min 1h volume ($)",5000,0,1e10),
+  F("minTxH1","Min 1h transactions",50,0,1e7),
+  F("maxPump5m","Skip if 5-min pump above (%)",40,5,500,"Avoid buying the top",1),
+  F("needSocials","Require website or socials",true),
+  F("blacklist","Blacklisted token addresses (comma separated)","")]],
+ ["Analyst","How tokens are scored.",[
+  F("minScore","Min score to buy",65,30,95,"",1),
+  F("wLiq","Weight: liquidity",25,0,50,"",1),
+  F("wTurn","Weight: volume vs liquidity",20,0,50,"",1),
+  F("wAct","Weight: activity",20,0,50,"",1),
+  F("wRatio","Weight: buy pressure",20,0,50,"",1),
+  F("wMom","Weight: momentum",15,0,50,"",1),
+  F("watchOn","Second look: re-check near misses",true),
+  F("watchMin","Second look window (min)",20,5,120)]],
+ ["AI brain","Built-in AI that learns on this device, plus optional Claude.",[
+  F("autopilot","Autopilot: auto-start, auto-tune, auto-pause",true),
+  F("aiLocal","Built-in AI scoring",true),
+  F("aiLocalWeight","Built-in AI share of score (%)",40,0,80),
+  F("minSamples","Lessons before built-in AI scores",25,5,500),
+  F("shadowOn","Learn from every scored token",true),
+  F("shadowMax","Tokens followed for learning",80,10,200),
+  F("autoTune","Auto-tune settings",true),
+  F("tuneEvery","Tune every (min)",30,5,1440),
+  F("targetWin","Target win rate (%)",45,20,80),
+  F("pauseLosses","Pause after this many losses in a row",3,1,20),
+  F("pauseMin","Pause length (min)",30,5,1440),
+  F("aiKey","Anthropic API key (optional)","","Stored only on this device. Turns on Claude scoring and coaching"),
+  F("aiModel","Claude model","claude-haiku-5-5"),
+  F("aiWeight","Claude share of score (%)",30,0,80),
+  F("coachAuto","Auto-apply Claude coach advice",false),
+  F("coachEvery","Claude coach every (min)",120,15,1440)]],
+ ["Live trading","Only used when live mode is on. AI can never change these.",[
+  F("liveMaxTrade","Max per live trade ($)",5,.5,1000,"Live trades use the smaller of this and Size per trade"),
+  F("liveDailyLoss","Live daily loss limit ($)",10,1,100000),
+  F("slippageBps","Max slippage (basis points)",500,50,3000,"500 = 5%. New meme coins often need 3–10%"),
+  F("solReserve","SOL always kept for fees",.02,.005,1),
+  F("rpcUrl","Solana RPC URL","https://api.mainnet-beta.solana.com","Allowed: api.mainnet-beta.solana.com, solana-rpc.publicnode.com, mainnet.helius-rpc.com"),
+  F("jupKey","Jupiter API key (optional)","","Free key at developers.jup.ag/portal gives higher limits")]],
+ ["Alerts","Alerts to your phone through your own Telegram bot, plus in-app sound.",[
+  F("tgToken","Telegram bot token","","From @BotFather. Stored only on this device"),
+  F("tgChat","Telegram chat ID",""),
+  F("alertBuys","Alert on buys",true),
+  F("alertSells","Alert on sells",true),
+  F("alertRugs","Alert on rug exits, pauses and errors",true),
+  F("alertSound","Sound and vibration in the app",true)]],
+ ["Scout","Where new tokens come from.",[
+  F("srcProfiles","Source: new token profiles",true),
+  F("srcBoosts","Source: boosted tokens",true),
+  F("poll","Scan every (seconds)",30,10,600),
+  F("perCycle","Max new tokens per cycle",8,1,30,"Stays under API rate limits"),
+  F("feedKeep","Scanner history to keep",150,20,500)]]];
+const FIELDS=SCHEMA.flatMap(g=>g[2]),DEF=Object.fromEntries(FIELDS.map(f=>[f.k,f.d]));
+const FEATS=["Liquidity","Turnover","Activity","Buy pressure","5m momentum","1h momentum","Pair age","Market cap","Socials","RugCheck risk","Top-10 share","Liquidity locked"];
+const PRESETS={safe:{minScore:75,stopLoss:-20,tp1:40,tp2:80,trailPct:15,maxHold:90,maxPump5m:25},
+ mid:{minScore:65,stopLoss:-25,tp1:50,tp2:100,trailPct:20,maxHold:120,maxPump5m:40},
+ fast:{minScore:58,stopLoss:-35,tp1:70,tp2:200,trailPct:25,maxHold:240,maxPump5m:60}};
+
+const RPCS=["https://api.mainnet-beta.solana.com","https://solana-rpc.publicnode.com","https://mainnet.helius-rpc.com"];
+function sanitize(o){let fixed=0;const out={};
+ for(const f of FIELDS){let v=o?.[f.k];
+  if(typeof f.d==="boolean"){if(typeof v!=="boolean"){if(v!==undefined)fixed++;v=f.d}}
+  else if(typeof f.d==="number"){if(typeof v!=="number"||!Number.isFinite(v)){if(v!==undefined)fixed++;v=f.d}else if(v<f.min||v>f.max){fixed++;v=clamp(v,f.min,f.max)}}
+  else{if(typeof v!=="string"){if(v!==undefined)fixed++;v=f.d}v=v.slice(0,4000)}
+  out[f.k]=v}
+ if(!/^[a-z0-9.\-]{3,60}$/.test(out.aiModel)){out.aiModel=DEF.aiModel;fixed++}
+ if(!RPCS.includes(out.rpcUrl.replace(/\/+$/,"").split("?")[0])&&!/^https:\/\/mainnet\.helius-rpc\.com\/\?api-key=[A-Za-z0-9-]{8,80}$/.test(out.rpcUrl)){out.rpcUrl=DEF.rpcUrl;fixed++}
+ if(out.tgToken&&!/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/.test(out.tgToken)){out.tgToken="";fixed++}
+ if(out.tgChat&&!/^-?\d{3,20}$/.test(out.tgChat)){out.tgChat="";fixed++}
+ if(out.jupKey&&!/^[A-Za-z0-9_-]{8,100}$/.test(out.jupKey)){out.jupKey="";fixed++}
+ return[out,fixed]}
+let[S,fixedOnLoad]=sanitize(store.get("ms_settings",{}));
+const saveS=()=>store.set("ms_settings",S);
+
+// ─────────── state ───────────
+const fresh=()=>({cash:S.startBalance,pos:{},trades:[],closed:[],feed:[],seen:[],dayKey:"",dayPnl:0,eq:[],cooldown:0,
+ n:{scanned:0,filter:0,rug:0,score:0,bought:0,rugExit:0},model:{w:Array(FEATS.length).fill(0),b:0,n:0,recent:[]},
+ shadow:[],buckets:{},lessons:0,watch:[],aiLog:[],coach:null,lastTune:Date.now(),lastCoach:Date.now(),lossStreak:0,pausedUntil:0,firstTrade:0,
+ wallet:{addr:"",sol:null,usd:null,t:0},live:{on:false,since:0},tape:[],eqLive:[]});
+let st=Object.assign(fresh(),store.get("ms_state",{}));
+function checkState(){let bad=0;const f=fresh();
+ for(const k in f){if(typeof st[k]!==typeof f[k]||Array.isArray(st[k])!==Array.isArray(f[k])||(f[k]!==null&&st[k]===null)){st[k]=f[k];bad++}}
+ if(!Number.isFinite(st.cash)){st.cash=S.startBalance;bad++}
+ st.n=Object.assign(f.n,st.n);
+ if(!Array.isArray(st.model?.w)||st.model.w.length!==FEATS.length||!st.model.w.every(Number.isFinite)){st.model=f.model;bad++}
+ if(!Array.isArray(st.model.recent))st.model.recent=[];
+ if(!st.wallet||(st.wallet.addr&&!B58.test(st.wallet.addr))){st.wallet=f.wallet;bad++}
+ for(const[m,p]of Object.entries(st.pos)){if(!B58.test(m)||!p||!Number.isFinite(p.qty)||!Number.isFinite(p.entry)||p.entry<=0){delete st.pos[m];bad++}}
+ st.feed=st.feed.filter(e=>e&&B58.test(e.m||""));
+ return bad}
+const stateFixed=checkState();
+const save=()=>store.set("ms_state",st);
+
+// ─────────── network ───────────
+async function getJSON(url,opts={}){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+ try{const r=await fetch(url,{...opts,signal:ac.signal,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+  const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch{}
+  if(!r.ok){const d=j&&(j.error?.message||j.error||j.errorMessage||j.description||j.message);throw new Error("HTTP "+r.status+(d?": "+String(d).slice(0,140):""))}
+  if(j===null)throw new Error("unreadable response");return j}finally{clearTimeout(t)}}
+const note=m=>{$("msg").textContent=m};
+
+// ─────────── 01 · Scout ───────────
+async function scout(){const urls=[];
+ if(S.srcProfiles)urls.push("https://api.dexscreener.com/token-profiles/latest/v1");
+ if(S.srcBoosts)urls.push("https://api.dexscreener.com/token-boosts/latest/v1");
+ const seen=new Set(st.seen),out=[];
+ for(const u of urls){try{const d=await getJSON(u);for(const p of Array.isArray(d)?d:[]){const m=p?.tokenAddress;
+   if(p?.chainId==="solana"&&typeof m==="string"&&B58.test(m)&&!seen.has(m)){seen.add(m);out.push(m)}}}
+  catch(e){note("Scout error: "+e.message+". If this never stops, your browser may be blocking the data sites.")}}
+ const picked=out.slice(0,S.perCycle);st.seen=[...st.seen,...picked].slice(-3000);return picked}
+async function market(mints){const res={};let ok=true;
+ for(let i=0;i<mints.length;i+=30){try{const d=await getJSON("https://api.dexscreener.com/latest/dex/tokens/"+mints.slice(i,i+30).join(","));
+   for(const p of d?.pairs||[]){if(p?.chainId!=="solana")continue;const m=p.baseToken?.address;if(!B58.test(m||""))continue;
+    if(!res[m]||fin(p.liquidity?.usd)>fin(res[m].liquidity?.usd))res[m]=p}}
+  catch(e){ok=false;note("Market data error: "+e.message)}}
+ return{res,ok}}
+function metrics(p){const tx=p.txns?.h1||{};
+ return{liq:fin(p.liquidity?.usd),fdv:fin(p.fdv||p.marketCap),age:p.pairCreatedAt?(Date.now()-fin(p.pairCreatedAt))/60000:null,vol:fin(p.volume?.h1),
+  buys:fin(tx.buys),sells:fin(tx.sells),m5:fin(p.priceChange?.m5),h1:fin(p.priceChange?.h1),soc:(Array.isArray(p.info?.websites)?p.info.websites.length:0)+(Array.isArray(p.info?.socials)?p.info.socials.length:0)}}
+
+// ─────────── 02 · Filter + rug pull scan ───────────
+function fchecks(m,M){const c=[],a=(l,ok,d="")=>c.push({g:"Filters",l,ok,d:String(d)});
+ const bl=S.blacklist.split(",").map(s=>s.trim()).filter(Boolean);
+ a("Not blacklisted",!bl.includes(m));
+ a("Liquidity in range",M.liq>=S.minLiq&&M.liq<=S.maxLiq,"$"+big(M.liq));
+ a("Market cap in range",M.fdv>=S.minFdv&&M.fdv<=S.maxFdv,"$"+big(M.fdv));
+ if(M.age===null)a("Pair age known",!S.strict,"unknown");else a("Pair age in range",M.age>=S.minAge&&M.age<=S.maxAge,Math.round(M.age)+" min");
+ a("Enough 1h volume",M.vol>=S.minVolH1,"$"+big(M.vol));
+ a("Enough 1h trades",M.buys+M.sells>=S.minTxH1,M.buys+M.sells);
+ a("Not already pumped",M.m5<=S.maxPump5m,pct(M.m5)+" in 5m");
+ if(S.needSocials)a("Has website or socials",M.soc>0,M.soc+" links");
+ return c}
+async function rugReport(m){try{return await getJSON(`https://api.rugcheck.xyz/v1/tokens/${m}/report`)}
+ catch{try{return await getJSON(`https://api.rugcheck.xyz/v1/tokens/${m}/report/summary`)}catch{return null}}}
+function rchecks(rep,M){const c=[],a=(l,ok,d="")=>c.push({g:"Rug pull scan",l,ok,d:String(d)}),u=l=>a(l,!S.strict,"can't verify");
+ if(!rep||typeof rep!=="object"){a("RugCheck report available",false,"unavailable = unsafe");return c}
+ a("Not marked as rugged",!rep.rugged);
+ if("mintAuthority"in rep)a("Mint authority revoked",!(S.needMintOff&&rep.mintAuthority),rep.mintAuthority?"ON: dev can print tokens":"revoked");else u("Mint authority revoked");
+ if("freezeAuthority"in rep)a("Freeze authority revoked",!(S.needFreezeOff&&rep.freezeAuthority),rep.freezeAuthority?"ON: dev can freeze your tokens":"revoked");else u("Freeze authority revoked");
+ const lps=(Array.isArray(rep.markets)?rep.markets:[]).map(x=>x?.lp?.lpLockedPct).filter(Number.isFinite);
+ if(lps.length){M.lp=Math.max(...lps);a(`Liquidity locked ≥ ${S.minLpLocked}%`,M.lp>=S.minLpLocked,M.lp.toFixed(0)+"%")}else u("Liquidity locked");
+ const h=(Array.isArray(rep.topHolders)?rep.topHolders:[]).filter(x=>x&&Number.isFinite(x.pct));
+ if(h.length){M.top10=h.slice(0,10).reduce((s,x)=>s+x.pct,0);const bh=Math.max(...h.map(x=>x.pct)),ins=h.filter(x=>x.insider).reduce((s,x)=>s+x.pct,0);
+  a(`Top 10 wallets ≤ ${S.maxTop10}%`,M.top10<=S.maxTop10,M.top10.toFixed(0)+"%");
+  a(`Biggest wallet ≤ ${S.maxSingle}%`,bh<=S.maxSingle,bh.toFixed(0)+"%");
+  a(`Creator wallets ≤ ${S.maxInsider}%`,ins<=S.maxInsider,ins.toFixed(0)+"%")}else u("Holder spread");
+ const risks=(Array.isArray(rep.risks)?rep.risks:[]).filter(x=>x&&typeof x==="object"),lv=x=>String(x.level||"").toLowerCase();
+ const dz=risks.filter(x=>lv(x)==="danger").map(x=>String(x.name||"risk").slice(0,60));
+ a("No danger flags",!(S.blockDanger&&dz.length),dz.join(", ")||"none");
+ const wn=risks.filter(x=>lv(x)==="warn").length;a(`Warnings ≤ ${S.maxWarn}`,wn<=S.maxWarn,wn);
+ if(Number.isFinite(rep.score)){M.rc=rep.score;a(`Risk score ≤ ${S.maxRcScore}`,rep.score<=S.maxRcScore,rep.score)}
+ a("Selling works (no honeypot)",!(M.buys>=S.honeyBuys&&M.sells<M.buys*S.honeyRatio/100),`${M.buys} buys / ${M.sells} sells`);
+ return c}
+
+// ─────────── 03 · Analyst + built-in AI ───────────
+function comps(M){const r=M.buys/Math.max(M.buys+M.sells,1);return{
+ Liquidity:Math.min(1,M.liq/50000)*S.wLiq,"Volume vs liquidity":Math.min(1,M.vol/Math.max(M.liq,1)/2)*S.wTurn,
+ Activity:Math.min(1,(M.buys+M.sells)/300)*S.wAct,"Buy pressure":(r>=.55&&r<=.8?1:r>.8?.4:0)*S.wRatio,
+ Momentum:(M.m5>0&&M.m5<25&&M.h1>0?1:0)*S.wMom}}
+function feat(M){return[Math.log10(M.liq+1)/6,Math.min(M.vol/Math.max(M.liq,1),5)/5,Math.min(M.buys+M.sells,1000)/1000,M.buys/Math.max(M.buys+M.sells,1),
+ clamp(M.m5,-50,50)/50,clamp(M.h1,-100,200)/200,Math.min(M.age??60,1440)/1440,Math.log10(M.fdv+1)/8,M.soc>0?1:0,Math.min(fin(M.rc),5000)/5000,fin(M.top10??30)/100,fin(M.lp??50)/100]}
+const sig=z=>1/(1+Math.exp(-z));
+const predict=x=>sig(st.model.b+x.reduce((a,v,i)=>a+fin(v)*st.model.w[i],0));
+function learn(x,y){if(!Array.isArray(x)||x.length!==FEATS.length)return;const M=st.model,p=predict(x);
+ M.recent.push((p>=.5)===(y===1)?1:0);M.recent=M.recent.slice(-100);M.n++;
+ const lr=.15,g=y-p;M.w=M.w.map((w,i)=>w+lr*(g*fin(x[i])-.001*w));M.b+=lr*g}
+const acc=()=>st.model.recent.length>=10?Math.round(st.model.recent.reduce((a,b)=>a+b,0)/st.model.recent.length*100):null;
+async function claude(prompt,max=200){const d=await getJSON("https://api.anthropic.com/v1/messages",{method:"POST",
+  headers:{"x-api-key":S.aiKey,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
+  body:JSON.stringify({model:S.aiModel,max_tokens:max,messages:[{role:"user",content:prompt}]})});
+ const t=String(d?.content?.[0]?.text||""),j=t.match(/\{[\s\S]*\}/);if(!j)throw new Error("unreadable reply");return JSON.parse(j[0])}
+async function scoreIt(e,M,useClaude=true){const c=comps(M),W=(S.wLiq+S.wTurn+S.wAct+S.wRatio+S.wMom)||1;
+ const rules=Object.values(c).reduce((a,b)=>a+b,0)/W*100;e.comp={parts:c,W,rules:r1(rules)};let s=rules;e.f=feat(M);
+ if(S.aiLocal&&st.model.n>=S.minSamples){const l=r1(predict(e.f)*100);e.comp.local=l;s=(1-S.aiLocalWeight/100)*s+S.aiLocalWeight/100*l}
+ if(useClaude&&S.aiKey){try{const o=await claude(`You vet brand-new Solana meme coins for a cautious paper-trading bot. Token ${e.sym}. Metrics: ${JSON.stringify(M)}. Checks: ${JSON.stringify((e.checks||[]).map(x=>[x.l,x.ok,x.d]))}. Reply ONLY JSON: {"score":0-100,"reason":"one line","flags":["short red flags"]}`);
+   const cs=clamp(fin(o.score),0,100);e.comp.claude=cs;e.ai=String(o.reason||"").slice(0,240);
+   e.flags=(Array.isArray(o.flags)?o.flags:[]).slice(0,4).map(x=>String(x).slice(0,80));s=(1-S.aiWeight/100)*s+S.aiWeight/100*cs}
+  catch(err){note("Claude error: "+err.message)}}
+ e.score=r1(s);e.stage=e.score>=S.minScore?"pass":"score";e.why=e.stage==="pass"?"Passed every check · score "+e.score:`Score ${e.score} is below ${S.minScore}`}
+async function evaluate(m,p,manual=false){const e={id:uid(),t:Date.now(),m,manual,sym:String(p?.baseToken?.symbol||m.slice(0,6)).slice(0,20),checks:[],met:{},score:null};
+ if(!p||!(fin(p.priceUsd)>0)){e.stage="nopair";e.why="No trading pair yet";return e}
+ e.price=fin(p.priceUsd);const M=e.met=metrics(p);
+ e.checks=fchecks(m,M);let bad=e.checks.filter(c=>!c.ok);
+ if(bad.length){e.stage="filter";e.why=bad.map(c=>c.l).join(" · ");return e}
+ const rc=rchecks(await rugReport(m),M);e.checks.push(...rc);bad=rc.filter(c=>!c.ok);
+ if(bad.length){e.stage="rug";e.why=bad.map(c=>c.l+(c.d?": "+c.d:"")).join(" · ");return e}
+ await scoreIt(e,M);
+ if(!manual){if(S.shadowOn&&st.shadow.length<200&&!st.shadow.some(x=>x.m===m))st.shadow.push({m,f:e.f,p0:e.price,t0:Date.now(),hi:0,lo:0,score:e.score});
+  if(e.stage==="score"&&S.watchOn&&e.score>=S.minScore-10&&!st.watch.some(w=>w.m===m))st.watch.push({m,sym:e.sym,until:Date.now()+S.watchMin*60000,met:{lp:M.lp,top10:M.top10,rc:M.rc}})}
+ return e}
+async function shadowTick(){if(!S.shadowOn||!st.shadow.length)return;const open=st.shadow.slice(0,S.shadowMax),{res,ok}=await market(open.map(s=>s.m));if(!ok)return;
+ const keep=[],TAPE_MIN=240;
+ for(const s of st.shadow){if(!open.includes(s)){keep.push(s);continue}const q=res[s.m],age=(Date.now()-s.t0)/60000;let dead=false;s.path=s.path||[];
+  if(!q||!(fin(q.priceUsd)>0)){s.miss=(s.miss||0)+1;if(s.miss>=3)dead=true}
+  else{s.miss=0;const c=r1((fin(q.priceUsd)/s.p0-1)*100),last=s.path[s.path.length-1];s.hi=Math.max(s.hi,c);s.lo=Math.min(s.lo,c);
+   if(!last||Math.abs(c-last[1])>=1||age-last[0]>=5)if(s.path.length<80)s.path.push([r1(age),c]);
+   if(s.y==null){if(s.lo<=S.stopLoss)s.y=0;else if(s.hi>=S.tp1)s.y=1;else if(age>=S.maxHold)s.y=c>S.simFee*2?1:0;if(s.y!=null)lesson(s)}}
+  if(dead&&s.y==null){s.y=0;lesson(s)}
+  if(dead||age>=TAPE_MIN){st.tape.unshift({score:s.score,path:s.path,dead});st.tape=st.tape.slice(0,300)}else keep.push(s)}
+ st.shadow=keep}
+function lesson(s){learn(s.f,s.y);const b=clamp(Math.floor(s.score/10),0,9),k=st.buckets[b]||(st.buckets[b]={n:0,w:0});k.n++;k.w+=s.y;st.lessons++}
+async function watchTick(){st.watch=st.watch.filter(w=>w.until>Date.now()&&!st.pos[w.m]);if(!st.watch.length)return;
+ const list=st.watch.slice(0,6),{res,ok}=await market(list.map(w=>w.m));if(!ok)return;
+ for(const w of list){const p=res[w.m];if(!p||!(fin(p.priceUsd)>0))continue;
+  const e={id:uid(),t:Date.now(),m:w.m,sym:w.sym,second:true,price:fin(p.priceUsd)};const M=e.met={...metrics(p),...w.met};
+  e.checks=fchecks(w.m,M);if(e.checks.some(c=>!c.ok))continue;e.checks.push({g:"Rug pull scan",l:"Passed full rug scan earlier",ok:true,d:""});
+  await scoreIt(e,M,false);
+  if(e.stage==="pass"&&timer){st.watch=st.watch.filter(x=>x.m!==w.m);e.why="Second look: score rose to "+e.score;await tryBuy(e);addFeed(e)}}}
+
+// ─────────── 04 · Executor (paper) + 05 · Risk ───────────
+function canOpen(m){if(st.dayKey!==today()){st.dayKey=today();st.dayPnl=0}
+ if(tamper)return"security lock";if(m&&st.pos[m])return"already holding";
+ if(st.dayPnl<=-S.dailyLoss)return"daily loss limit hit";
+ if(Date.now()<st.pausedUntil)return"autopilot paused after losses";
+ if(Date.now()<st.cooldown)return"cooling down after a loss";
+ if(Object.keys(st.pos).length>=S.maxOpen)return"max open positions";
+ if(live()){if(!W.key)return"bot wallet locked";if(st.dayPnl<=-S.liveDailyLoss)return"live daily loss limit hit"}
+ else if(st.cash<S.tradeSize)return"not enough cash";return""}
+let halted=false;
+async function tryBuy(e){if(halted&&!e.manual){e.why+=" · not bought: stopped by Sell all";return false}const b=canOpen(e.m);if(b){e.why+=" · not bought: "+b;return false}
+ if(live()){if(liveBusy.has(e.m))return false;liveBusy.add(e.m);
+  try{const r=await liveBuy(e);
+   st.pos[e.m]={live:true,sym:e.sym,qty:r.ui,raw:String(r.raw),entry:e.price*(1+S.simFee/100),fillPx:r.cost/r.ui,cost:r.cost,size:r.cost,realized:0,opened:Date.now(),tp1:false,peak:e.price,last:e.price,entryLiq:e.met.liq,f:e.f,score:e.score};
+   st.trades.unshift({t:Date.now(),sym:e.sym,side:"BUY",live:true,usd:r.cost,pnl:0,why:"score "+e.score,sig:r.sig});
+   if(!st.firstTrade)st.firstTrade=Date.now();st.n.bought++;e.stage="buy";toast(`LIVE buy: ${e.sym} · ${usd(r.cost)}`,"good");alertEv("buy",`LIVE BUY ${e.sym} for ${usd(r.cost)} (score ${e.score})\nhttps://solscan.io/tx/${r.sig}`);save();return true}
+  catch(err){e.why+=" · live buy failed: "+err.message;toast(`Live buy failed: ${e.sym} · ${err.message}`,"bad");alertEv("err",`Live buy failed for ${e.sym}: ${err.message}`);return false}
+  finally{liveBusy.delete(e.m)}}
+ const price=e.price*(1+S.simFee/100);st.cash-=S.tradeSize;
+ st.pos[e.m]={sym:e.sym,qty:S.tradeSize/price,entry:price,cost:S.tradeSize,size:S.tradeSize,realized:0,opened:Date.now(),tp1:false,peak:e.price,last:e.price,entryLiq:e.met.liq,f:e.f,score:e.score};
+ st.trades.unshift({t:Date.now(),sym:e.sym,side:"BUY",usd:S.tradeSize,pnl:0,why:"score "+e.score});
+ if(!st.firstTrade)st.firstTrade=Date.now();st.n.bought++;e.stage="buy";toast(`Paper buy: ${e.sym} · score ${e.score}`,"good");alertEv("buy",`Paper buy ${e.sym} (score ${e.score})`);return true}
+function sell(m,price,frac,why,o={}){const p=st.pos[m];if(!p)return 0;const rug=!!o.rug;price=fin(price);
+ const q=p.qty*frac,proceeds=o.proceeds!=null?fin(o.proceeds):q*price*(1-S.simFee/100),cost=p.cost*frac,pnl=proceeds-cost;
+ if(!p.live)st.cash+=proceeds;st.dayPnl+=pnl;p.qty-=q;p.cost-=cost;p.realized=fin(p.realized)+pnl;
+ st.trades.unshift({t:Date.now(),sym:p.sym,side:"SELL",live:!!p.live,usd:proceeds,pnl,why,sig:o.sig});st.trades=st.trades.slice(0,1000);
+ if(rug)st.n.rugExit++;if(!o.quiet){toast(`${rug?"Rug exit":"Sold"}${p.live?" (live)":""}: ${p.sym} · ${usd(pnl)} · ${why}`,pnl>=0?"good":"bad");alertEv(rug?"rug":"sell",`${rug?"RUG EXIT":"SOLD"}${p.live?" (LIVE)":""} ${p.sym}: ${usd(pnl)} · ${why}`)}
+ if(frac>=.999){const tot=p.realized;delete st.pos[m];
+  st.closed.unshift({t:Date.now(),sym:p.sym,pnl:tot,pct:tot/(p.size||S.tradeSize)*100,why,rug,score:p.score??null,held:(Date.now()-p.opened)/60000});st.closed=st.closed.slice(0,500);
+  if(o.manual)return proceeds;learn(p.f,tot>0?1:0);
+  if(tot<0){st.lossStreak++;if(S.cooldownMin)st.cooldown=Date.now()+S.cooldownMin*60000;
+   if(S.autopilot&&st.lossStreak>=S.pauseLosses){st.pausedUntil=Date.now()+S.pauseMin*60000;st.lossStreak=0;toast(`Autopilot paused new trades for ${S.pauseMin} min after ${S.pauseLosses} losses in a row`,"bad");alertEv("err",`Autopilot paused for ${S.pauseMin} min after ${S.pauseLosses} losses in a row`)}}
+  else st.lossStreak=0}return proceeds}
+async function exit(m,price,frac,why,o={}){const p=st.pos[m];if(!p||p.busy)return 0;
+ if(!p.live)return sell(m,price,frac,why,o);
+ if(!W.key){if(!p.lockWarn){p.lockWarn=1;toast(`Unlock the bot wallet so ${p.sym} can be sold`,"bad");alertEv("err",`Bot wallet is locked: can't sell ${p.sym}. Open the app and unlock it.`)}return 0}
+ p.busy=true;try{const r=await liveSell(m,frac);
+  if(r.none)return sell(m,0,1,why+" · no tokens left in wallet",o);
+  return sell(m,price,r.frac,why,{...o,proceeds:r.got,sig:r.sig})}
+ catch(err){p.sellFail=(p.sellFail||0)+1;toast(`Live sell failed: ${p.sym} · ${err.message}`,"bad");if(p.sellFail===1||p.sellFail%10===0)alertEv("err",`Live sell failed for ${p.sym} (try ${p.sellFail}): ${err.message}`);return 0}
+ finally{if(st.pos[m])st.pos[m].busy=false}}
+async function manage(){const ms=Object.keys(st.pos);if(!ms.length)return;const{res,ok}=await market(ms);if(!ok)return;
+ for(const m of ms){const p=st.pos[m],q=res[m];if(!p||p.busy)continue;
+  if(!q||!(fin(q.priceUsd)>0)){p.miss=(p.miss||0)+1;if(p.miss>=3)await exit(m,0,1,"RUG: trading pair disappeared",{rug:true});continue}
+  p.miss=0;const price=fin(q.priceUsd),liq=fin(q.liquidity?.usd),chg=(price/p.entry-1)*100,held=(Date.now()-p.opened)/60000,m5=fin(q.priceChange?.m5);
+  p.last=price;p.peak=Math.max(p.peak,price);const fromPeak=(price/p.peak-1)*100,peakGain=(p.peak/p.entry-1)*100;
+  if(p.entryLiq&&liq<p.entryLiq*(1-S.rugLiqDrop/100))await exit(m,price,1,`RUG: liquidity fell ${Math.round((1-liq/p.entryLiq)*100)}%`,{rug:true});
+  else if(m5<=-S.rugPriceDrop)await exit(m,price,1,`RUG: price ${m5.toFixed(0)}% in 5 min`,{rug:true});
+  else if(chg<=S.stopLoss)await exit(m,price,1,`stop-loss ${chg.toFixed(0)}%`);
+  else if(chg>=S.tp2)await exit(m,price,1,`take-profit 2 +${chg.toFixed(0)}%`);
+  else if(chg>=S.tp1&&!p.tp1){if(await exit(m,price,S.tp1Frac/100,`take-profit 1 +${chg.toFixed(0)}%`)>0&&st.pos[m])st.pos[m].tp1=true}
+  else if(S.trailOn&&peakGain>=S.trailStart&&fromPeak<=-S.trailPct)await exit(m,price,1,`trailing stop ${pct(chg)}`);
+  else if(held>=S.maxHold)await exit(m,price,1,`time exit ${pct(chg)}`)}}
+const posVal=lv=>Object.values(st.pos).filter(p=>!!p.live===lv).reduce((a,p)=>a+p.qty*fin(p.last)*(1-S.simFee/100),0);
+const equity=()=>live()?fin(W.sol)*fin(solUsd.v)+posVal(true):st.cash+posVal(false);
+const base=()=>live()?fin(st.live.startUsd)||equity():S.startBalance;
+
+// ─────────── AI tuning ───────────
+const cat=w=>/^RUG/.test(w)?"Rug exit":/^stop/.test(w)?"Stop-loss":/^take-profit 2/.test(w)?"Take-profit 2":/^take-profit 1/.test(w)?"Take-profit 1":/^trailing/.test(w)?"Trailing stop":/^time/.test(w)?"Time exit":"Manual";
+function applyChanges(list,src){const done=new Set();let n=0;
+ for(const[k,v0,why]of list){const f=FIELDS.find(x=>x.k===k);if(!f||!f.t||done.has(k))continue;done.add(k);
+  const v=r1(clamp(fin(v0),f.min,f.max));if(v===S[k])continue;
+  st.aiLog.unshift({id:uid(),t:Date.now(),k,l:f.l,from:S[k],to:v,why:String(why||"").slice(0,240),src});S[k]=v;n++}
+ if(n){st.aiLog=st.aiLog.slice(0,100);saveS();save();toast(`${src} changed ${n} setting${n>1?"s":""}`,"good");buildForm()}return n}
+function autoTune(manual=false){st.lastTune=Date.now();const ch=[],bs=st.buckets;let tot=0;for(const k in bs)tot+=bs[k].n;
+ let pick=null;for(const t of[50,60,70,80]){let n=0,w=0;for(let b=t/10;b<10;b++)if(bs[b]){n+=bs[b].n;w+=bs[b].w}
+  if(n>=15&&w/n*100>=S.targetWin){pick=[t,Math.round(w/n*100),n];break}}
+ if(pick&&Math.abs(pick[0]-S.minScore)>=5)ch.push(["minScore",pick[0],`tokens scoring ${pick[0]}+ hit take-profit ${pick[1]}% of the time (${pick[2]} lessons)`]);
+ else if(!pick&&tot>=40&&S.minScore<90)ch.push(["minScore",S.minScore+5,`no score range reaches your ${S.targetWin}% target yet (${tot} lessons), so the bot gets pickier`]);
+ const rc=st.closed.slice(0,20),n=rc.length;
+ if(n>=8){const of=c=>rc.filter(x=>cat(x.why)===c),avg=a=>a.reduce((s,x)=>s+x.pct,0)/Math.max(a.length,1);
+  const te=of("Time exit"),tp=of("Take-profit 2"),tr=of("Trailing stop"),sl=of("Stop-loss");
+  if(te.length/n>.4&&avg(te)<2)ch.push(["maxHold",S.maxHold-15,`${te.length} of the last ${n} trades timed out flat, so positions get less time`]);
+  if(tp.length/n>.3)ch.push(["tp2",S.tp2+25,`${tp.length} of the last ${n} trades hit the top target, so winners get more room`]);
+  if(tr.length/n>.4&&avg(tr)>10)ch.push(["trailPct",S.trailPct+3,`trailing stops closed ${tr.length} winners early, so the trail gets wider`]);
+  if(sl.length/n>.6)ch.push(["minScore",S.minScore+3,`${sl.length} of the last ${n} trades hit the stop-loss, so the bot gets pickier`])}
+ const k=applyChanges(ch,"Built-in AI");if(manual&&!k)toast(tot<15&&n<8?`Built-in AI needs more lessons first (${tot} so far)`:"Built-in AI: no changes needed right now")}
+function summary(){const c=st.closed,w=c.filter(x=>x.pnl>0),l=c.filter(x=>x.pnl<=0),avg=a=>a.length?r1(a.reduce((s,x)=>s+x.pct,0)/a.length):null,ex={};
+ for(const x of c)ex[cat(x.why)]=(ex[cat(x.why)]||0)+1;
+ return{closedTrades:c.length,winRate:c.length?Math.round(w.length/c.length*100):null,paperPnl:r1(equity()-S.startBalance),avgWinPct:avg(w),avgLossPct:avg(l),exits:ex,
+  lessons:st.lessons,scoreBuckets:Object.fromEntries(Object.entries(st.buckets).map(([b,v])=>[b*10+"+",`${Math.round(v.w/v.n*100)}% of ${v.n}`])),
+  rugBlocked:st.n.rug,scanned:st.n.scanned,builtInAiAccuracy:acc()}}
+async function coach(manual=false){if(!S.aiKey){if(manual)toast("Add your Anthropic API key in Settings first","bad");return}
+ st.lastCoach=Date.now();if(manual)toast("Asking Claude to review…");
+ const tun=FIELDS.filter(f=>f.t).map(f=>({key:f.k,label:f.l,value:S[f.k],min:f.min,max:f.max}));
+ try{const o=await claude(`You are the risk coach for a cautious Solana meme-coin PAPER trading bot. Tunable settings with allowed ranges: ${JSON.stringify(tun)}. Results so far: ${JSON.stringify(summary())}. Suggest at most 4 changes that improve risk-adjusted results. Prefer caution; never raise risk unless the data clearly supports it; with little data, suggest nothing. Reply ONLY JSON: {"summary":"2 short sentences","changes":[{"key":"...","value":0,"why":"one line"}]}`,600);
+  const okKeys=new Set(tun.map(t=>t.key));
+  st.coach={t:Date.now(),summary:String(o.summary||"").slice(0,400),changes:(Array.isArray(o.changes)?o.changes:[]).filter(x=>okKeys.has(x?.key)).slice(0,4).map(x=>[x.key,fin(x.value),String(x.why||"").slice(0,200)])};
+  if(S.coachAuto&&st.coach.changes.length){applyChanges(st.coach.changes,"Claude coach");st.coach.applied=true}}
+ catch(e){note("Claude coach error: "+e.message);if(manual)toast("Claude coach failed: "+e.message,"bad")}
+ save();render()}
+
+// ─────────── main loop + 06 · Logger ───────────
+function addFeed(e){st.feed.unshift(e);st.feed=st.feed.slice(0,S.feedKeep)}
+let timer=null,busy=false;
+async function cycle(){if(busy||tamper)return;busy=true;
+ try{if(st.dayKey!==today()){st.dayKey=today();st.dayPnl=0}if(live()&&W.key)await refreshBot(true);await manage();await shadowTick();await watchTick();
+  const mints=await scout(),{res}=await market(mints);
+  for(const m of mints){const e=await evaluate(m,res[m]);st.n.scanned++;
+   if(e.stage==="filter"||e.stage==="nopair")st.n.filter++;else if(e.stage==="rug")st.n.rug++;else if(e.stage==="score")st.n.score++;
+   if(e.stage==="pass"&&timer)await tryBuy(e);else if(e.stage==="pass")e.why+=" · not bought: bot stopped";addFeed(e)}
+  if(S.autoTune&&Date.now()-st.lastTune>S.tuneEvery*60000)autoTune();
+  if(S.aiKey&&S.autopilot&&Date.now()-st.lastCoach>S.coachEvery*60000)await coach();
+  const E=live()?"eqLive":"eq";st[E].push([Date.now(),equity()]);st[E]=st[E].slice(-500);st.lastCycle=Date.now()}
+ catch(e){note("Cycle error: "+e.message)}
+ finally{busy=false;save();render()}}
+function start(){if(timer)return;if(!secOK){toast("Security check failed. Fix it in Settings before starting.","bad");return}
+ try{audio=audio||new(window.AudioContext||window.webkitAudioContext)()}catch{}
+ halted=false;timer=setInterval(cycle,Math.max(10,S.poll)*1000);cycle();ui()}
+function stop(){clearInterval(timer);timer=null;ui()}
+function ui(){$("run").textContent=timer?"Stop":"Start";$("run").className="btn "+(timer?"stop":"go");
+ $("status").innerHTML=`<span class="dot"></span>${timer?"Running":"Stopped"}`;$("status").className="pill"+(timer?" live":"")}
+
+// ─────────── rendering ───────────
+const NAV=[["home","Home","M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"],
+ ["scan","Scanner","M21 12a9 9 0 1 1-9-9M12 12l6.5-6.5M17 12a5 5 0 1 1-5-5"],
+ ["trades","Trades","M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"],
+ ["brain","Brain","M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2zM19 17l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"],
+ ["wallet","Wallet","M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l12-4v4M16 13.5h2"],
+ ["set","Settings","M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"]];
+$("nav").innerHTML=NAV.map(([v,l,d],i)=>`<button data-v="${v}" aria-current="${i===0}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join("");
+let view="home";
+function go(v){if(view==="wallet"&&v!=="wallet")wNote="";view=v;document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==v);
+ document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));render();window.scrollTo(0,0)}
+function ring(score,stage,size=44){const col=stage==="buy"?"#c8f53a":stage==="pass"?"#ffb21f":stage==="rug"?"#ff3d3d":stage==="score"?"#ff7a1a":"#6b5a55";
+ const v=score==null?0:clamp(score,0,100),C=2*Math.PI*18;
+ return`<svg class="ring" viewBox="0 0 44 44" style="width:${size}px;height:${size}px" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#33221f" stroke-width="4"/><circle cx="22" cy="22" r="18" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(v/100*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle">${score==null?(stage==="rug"?"!":"–"):Math.round(v)}</text></svg>`}
+const TAG={buy:'<span class="tag t-buy">Bought</span>',pass:'<span class="tag t-pass">Passed</span>',rug:'<span class="tag t-rug">Rug risk</span>',score:'<span class="tag t-score">Low score</span>',filter:'<span class="tag t-filter">Filtered</span>',nopair:'<span class="tag t-filter">No pair</span>'};
+const row=e=>`<button class="row" data-id="${esc(e.id)}">${ring(e.score,e.stage)}<div><div class="rt"><b>${esc(e.sym)}</b>${TAG[e.stage]||""}${e.second?'<span class="tag t-pass">Second look</span>':""}${e.manual?'<span class="tag t-filter">Manual</span>':""}</div><div class="why">${esc(e.why)}</div></div><span class="time">${ago(e.t)}</span></button>`;
+const bars=(items,fmt)=>items.length?items.map(([l,v,w,c])=>`<div class="bar"><span>${esc(l)}</span><i style="--w:${clamp(w,0,100).toFixed(1)}%;--c:${c||"var(--acc)"}"></i><b>${fmt?fmt(v):esc(v)}</b></div>`).join(""):'<div class="empty">Not enough data yet</div>';
+
+function renderHome(){const eq=equity(),b0=base(),chg=eq-b0,sells=st.closed,L=live();
+ $("eqLabel").textContent=L?"Live balance (bot wallet)":"Paper balance";$("eq").textContent=usd(eq);
+ $("eqchg").innerHTML=`<span class="${chg>=0?"up":"dn"}">${chg>=0?"+":""}${usd(chg)} (${pct(chg/b0*100)})</span> since ${L?"live start":"start"}`;
+ const kp=[L?["SOL in bot wallet",W.sol==null?"–":fin(W.sol).toFixed(3)]:["Cash",usd(st.cash)],["Today",`<span class="${st.dayPnl>=0?"up":"dn"}">${usd(st.dayPnl)}</span>`],["Open positions",Object.keys(st.pos).length],
+  ["Win rate",sells.length?Math.round(sells.filter(x=>x.pnl>0).length/sells.length*100)+"%":"–"],["Rugs blocked",st.n.rug],["AI lessons",st.lessons]];
+ $("kpis").innerHTML=kp.map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join("");
+ const paused=Date.now()<st.pausedUntil,nt=Math.max(0,Math.round((st.lastTune+S.tuneEvery*60000-Date.now())/60000));
+ $("autoBar").innerHTML=`<span class="pill ${S.autopilot?"live":""}"><span class="dot"></span>Autopilot ${S.autopilot?"on":"off"}</span>
+  <span>${paused?`<b class="dn">Paused</b> until ${new Date(st.pausedUntil).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} after a losing streak`:S.autoTune?`<b>Next AI tune</b> in ${nt} min`:"Auto-tune off"}</span>
+  <span class="mute">Built-in AI ${st.model.n>=S.minSamples?`scoring · ${acc()??"–"}% accurate`:`learning · ${st.model.n}/${S.minSamples} lessons`}${S.aiKey?" · Claude on":""}</span>`;
+ const S6=[["01 · Scout",`${st.n.scanned} tokens scanned`,"New Solana pairs from DexScreener"],
+  ["02 · Filter",`${st.n.rug} rug risks blocked`,`${st.n.filter} more filtered out`],
+  ["03 · Analyst",`${st.n.score} scored too low`,st.model.n>=S.minSamples?"Rules + built-in AI"+(S.aiKey?" + Claude":""):"Rules while the AI learns"],
+  ["04 · Executor",`${st.n.bought} paper buys`,`$${S.tradeSize} each, max ${S.maxOpen} open`],
+  ["05 · Risk",`${Object.keys(st.pos).length} open · ${st.n.rugExit} rug exits`,`Stop ${S.stopLoss}% · TP ${S.tp1}% / ${S.tp2}%`],
+  ["06 · Logger",`${st.trades.length} trades logged`,`${st.lessons} AI lessons · ${st.aiLog.length} AI tune-ups`]];
+ $("steps").innerHTML=S6.map(([h,p,s])=>`<div class="step"><h4>${h}</h4><p>${p}</p><small>${esc(s)}</small></div>`).join("");
+ $("activity").innerHTML=st.feed.length?st.feed.slice(0,6).map(row).join(""):'<div class="empty">Press Start and tokens will show up here</div>';
+ $("last").textContent=st.lastCycle?"Last scan "+ago(st.lastCycle):"";draw()}
+const chart=$("chart");
+function draw(){if(view!=="home")return;const W=chart.clientWidth||300,H=170,B=base(),pts=[B,...st[live()?"eqLive":"eq"].map(e=>e[1])];
+ const lo=Math.min(...pts)*.98,hi=Math.max(...pts)*1.02||1,X=i=>i/Math.max(pts.length-1,1)*W,Y=v=>H-6-(v-lo)/((hi-lo)||1)*(H-12);
+ const d=pts.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""),c=pts[pts.length-1]>=B?"#c8f53a":"#ff3d3d";
+ chart.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ chart.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".45"/><stop offset=".6" stop-color="#ff3d3d" stop-opacity=".12"/><stop offset="1" stop-color="#ff3d3d" stop-opacity="0"/></linearGradient></defs>
+  <line x1="0" x2="${W}" y1="${Y(B)}" y2="${Y(B)}" stroke="#4a332c" stroke-dasharray="4 5"/>
+  <path d="${d}L${W},${H}L0,${H}Z" fill="url(#g)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${X(pts.length-1)}" cy="${Y(pts[pts.length-1])}" r="9" fill="${c}" opacity=".25"/><circle cx="${X(pts.length-1)}" cy="${Y(pts[pts.length-1])}" r="4.5" fill="${c}"/>`}
+const ro=new ResizeObserver(draw);ro.observe(chart);
+
+let feedF="all";
+function renderScan(){const cnt=k=>st.feed.filter(e=>k==="all"||e.stage===k||(k==="filter"&&e.stage==="nopair")).length;
+ $("chips").innerHTML=[["all","All"],["buy","Bought"],["pass","Passed"],["rug","Rug risk"],["score","Low score"],["filter","Filtered"]]
+  .map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${feedF===k}">${l} ${cnt(k)}</button>`).join("");
+ const fl=st.feed.filter(e=>feedF==="all"||e.stage===feedF||(feedF==="filter"&&e.stage==="nopair"));
+ $("feedList").innerHTML=fl.length?fl.slice(0,120).map(row).join(""):'<div class="empty">Nothing here yet</div>';
+ $("scanCount").textContent=`${st.n.scanned} scanned · ${st.watch.length} on second look`}
+let tTab="open";
+function renderTrades(){$("tOpen").hidden=tTab!=="open";$("tHist").hidden=tTab!=="hist";
+ document.querySelectorAll("#tradeTabs .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tt===tTab));
+ const ps=Object.entries(st.pos);
+ $("tOpen").innerHTML=ps.length?ps.map(([m,p])=>{const c=(fin(p.last)/p.entry-1)*100,lo=S.stopLoss,hi=S.tp2,at=clamp((c-lo)/(hi-lo)*100,0,100),z=clamp(-lo/(hi-lo)*100,0,100);
+  return`<div class="pos"><div class="top"><b>${esc(p.sym)}</b><span class="chg ${c>=0?"up":"dn"}">${pct(c)}</span></div>
+   <div class="prog" style="--sl:${z.toFixed(0)}%;--tp:${clamp(((S.tp1-lo)/(hi-lo))*100,0,100).toFixed(0)}%;--at:calc(${at.toFixed(1)}% - 2px)"><i></i></div>
+   <div class="meta"><span>Stop ${S.stopLoss}%</span><span>TP1 +${S.tp1}%</span><span>TP2 +${S.tp2}%</span></div>
+   <div class="mute" style="font-size:14px">Value ${usd(p.qty*fin(p.last))} · held ${Math.round((Date.now()-p.opened)/60000)} min${p.tp1?" · TP1 taken":""} · score ${esc(p.score??"–")}</div>
+   <div class="rt">${p.live?'<span class="tag t-rug">LIVE</span>':'<span class="tag t-filter">Paper</span>'}<button class="btn" data-sell="${esc(m)}">Close position</button></div></div>`}).join(""):'<div class="empty">No open positions. The bot buys when a token passes every check.</div>';
+ $("tradeRows").innerHTML=st.trades.slice(0,300).map(t=>`<tr><td>${new Date(t.t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>${esc(t.sym)}</td><td>${t.side}${t.live?' <span class="tag t-rug">LIVE</span>':""}</td><td>${usd(t.usd)}</td><td class="${t.pnl>0?"up":t.pnl<0?"dn":""}">${t.side==="SELL"?usd(t.pnl):""}</td><td>${esc(t.why)}${t.sig?` · <a href="https://solscan.io/tx/${esc(t.sig)}" target="_blank" rel="noopener noreferrer" style="color:var(--org)">tx</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mute">No trades yet</td></tr>'}
+function renderBrain(){const a=acc();
+ $("brainTop").innerHTML=[["Lessons learned",st.lessons,`${st.shadow.length} tokens being followed now`],
+  ["Built-in AI accuracy",a==null?"–":a+"%",st.model.n>=S.minSamples?"Now part of every score":`Starts scoring after ${S.minSamples} lessons`],
+  ["AI tune-ups",st.aiLog.length,S.autoTune?`Every ${S.tuneEvery} min`:"Auto-tune is off"]].map(([l,v,s])=>`<div class="kpi"><span>${l}</span><b>${v}</b><span>${s}</span></div>`).join("");
+ const mx=Math.max(...st.model.w.map(Math.abs),1e-9);
+ $("imp").innerHTML=st.model.n<5?'<div class="empty">The AI needs a few lessons first</div>':bars(FEATS.map((f,i)=>[f,st.model.w[i],Math.abs(st.model.w[i])/mx*100,st.model.w[i]>=0?"var(--acc)":"var(--bad)"]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,8),v=>(v>=0?"+":"")+v.toFixed(2));
+ $("bkt").innerHTML=bars(Object.entries(st.buckets).sort((x,y)=>y[0]-x[0]).map(([b,v])=>[`Score ${b*10}–${b*10+9}`,`${Math.round(v.w/v.n*100)}% · ${v.n}`,v.w/v.n*100,v.w/v.n*100>=S.targetWin?"var(--acc)":"var(--warn)"]));
+ const ex={};for(const c of st.closed){const k=cat(c.why);(ex[k]=ex[k]||{n:0,p:0});ex[k].n++;ex[k].p+=c.pct}
+ const mxn=Math.max(1,...Object.values(ex).map(x=>x.n));
+ $("exits").innerHTML=bars(Object.entries(ex).sort((x,y)=>y[1].n-x[1].n).map(([k,v])=>[k,`${v.n} · ${pct(v.p/v.n)}`,v.n/mxn*100,v.p>=0?"var(--acc)":"var(--bad)"]));
+ const co=st.coach;
+ $("coach").innerHTML=!S.aiKey?'<p class="mute" style="margin:0">Add an Anthropic API key in Settings to get Claude reviewing results and suggesting settings. The built-in AI works without it.</p>'
+  :`${co?`<p style="margin:0 0 8px">${esc(co.summary)||"No summary"}</p>${co.changes.length?`<div class="bars">${co.changes.map(([k,v,w])=>`<div class="mute" style="font-size:14px"><b style="color:var(--ink)">${esc(FIELDS.find(f=>f.k===k)?.l||k)}: ${esc(S[k])} → ${esc(v)}</b><br>${esc(w)}</div>`).join("")}</div>`:'<p class="mute">No changes suggested.</p>'}<p class="note">Reviewed ${ago(co.t)}${co.applied?" · applied automatically":""}</p>`:'<p class="mute" style="margin:0">No review yet.</p>'}
+   <div class="btnrow"><button class="btn go" id="coachNow">Ask Claude now</button>${co&&co.changes.length&&!co.applied?'<button class="btn" id="coachApply">Apply suggestions</button>':""}</div>`;
+ $("aiLog").innerHTML=st.aiLog.length?st.aiLog.slice(0,40).map(x=>`<div class="logi"><div><b>${esc(x.l)}: ${esc(x.from)} → ${esc(x.to)}</b><p>${esc(x.src)} · ${ago(x.t)} · ${esc(x.why)}</p></div>${x.undone?'<span class="mute">Undone</span>':`<button class="btn" data-undo="${esc(x.id)}">Undo</button>`}</div>`).join(""):'<div class="empty">No AI changes yet. Hard limits and the rug scan are never changed by AI.</div>'}
+function readiness(){const c=st.closed.filter(x=>!x.live),days=st.firstTrade?(Date.now()-st.firstTrade)/864e5:0,rugs=c.filter(x=>x.rug).length,pe=st.cash+posVal(false);
+ return[["14+ days of paper trading",days>=14,`${days.toFixed(1)} days`],["30+ closed paper trades",c.length>=30,`${c.length} trades`],
+  ["Paper balance in profit",pe>S.startBalance,usd(pe-S.startBalance)],["Rug exits under 20% of trades",c.length>=10&&rugs/c.length<.2,c.length?Math.round(rugs/c.length*100)+"%":"–"],
+  ["Security check passing",secOK,secOK?"All clear":"Fix in Settings"],["Phantom connected (withdraw address)",!!st.wallet.addr,st.wallet.addr?"Connected":"Not yet"],
+  ["Bot wallet created and unlocked",!!W.key,W.key?"Unlocked":hasBot()?"Locked":"Not created"],["Bot wallet funded",fin(W.sol)>S.solReserve,W.sol==null?"–":fin(W.sol).toFixed(3)+" SOL"]]}
+function renderWallet(){const w=st.wallet,L=live();
+ $("modeSeg").innerHTML=`<span class="${L?"":"on"}">Paper</span><span class="${L?"onr":""}">Live</span>`;
+ const bw=store.get("ms_botwallet",null);
+ $("bot").innerHTML=!hasEd?`<h3>Bot wallet</h3><div class="warnbox">This browser can't create a secure wallet key. Update iOS/Safari or Chrome to a 2025 or newer version.</div>`
+  :!bw?`<h3>Create your bot wallet</h3><p class="mute" style="margin:0">A brand-new wallet just for the bot. Its key is encrypted with your password and stays on this device.</p>
+   <div class="pw"><input type="password" id="pw1" placeholder="New password (12+ characters)" autocomplete="new-password"><input type="password" id="pw2" placeholder="Repeat password" autocomplete="new-password"></div>
+   <button class="btn go" id="bwMake">Create bot wallet</button><div class="note" id="bmsg">${wNote}</div><div class="warnbox">If you forget the password and lose the backup key, any money in the bot wallet is gone. Nobody can recover it.</div>`
+  :!W.key?`<h3>Bot wallet · locked</h3><p class="addr">${esc(bw.addr)}</p><div class="pw"><input type="password" id="pwU" placeholder="Password" autocomplete="current-password"></div>
+   <div class="btnrow" style="margin:0"><button class="btn go" id="bwUnlock">Unlock</button><button class="btn" id="bwForget">Remove from this device</button></div><div class="note" id="bmsg">${wNote}</div>`
+  :`<h3>Bot wallet · unlocked</h3><div class="wbal">${W.sol==null?"–":fin(W.sol).toFixed(4)+" SOL"}</div><div class="mute">${solUsd.v?"≈ "+usd(fin(W.sol)*solUsd.v):""}${W.tokens?` · ${W.tokens} token${W.tokens>1?"s":""} held`:""}${W.t?" · checked "+ago(W.t):""}</div>
+   <p class="addr">${esc(W.addr)}</p>
+   <div class="btnrow"><button class="btn" id="bwCopy">Copy deposit address</button><button class="btn" id="bwDep">Deposit from Phantom</button><button class="btn" id="bwRef">Refresh</button></div>
+   <div class="pw"><input id="wdAmt" inputmode="decimal" placeholder="Amount in SOL (deposit, or withdraw; blank = withdraw all)"><input type="password" id="pwW" placeholder="Password to confirm withdraw" autocomplete="current-password"></div>
+   <div class="btnrow" style="margin:0"><button class="btn danger" id="bwWd">Withdraw to Phantom</button><button class="btn" id="bwBack">Show backup key</button><button class="btn" id="bwLock">Lock</button></div>
+   <p class="note">Withdrawals go only to ${w.addr?esc(w.addr.slice(0,4)+"…"+w.addr.slice(-4)):"your connected Phantom (connect it first)"}.</p><div class="note" id="bmsg">${wNote}</div>`;
+ const r=readiness(),done=r.filter(x=>x[1]).length,all=done===r.length;
+ $("liveCard").innerHTML=L?`<h3>Live trading is ON</h3><div class="warnbox">The bot is trading real money from the bot wallet. Max ${usd(Math.min(S.tradeSize,S.liveMaxTrade))} per trade, stops for the day after ${usd(S.liveDailyLoss)} lost.</div>
+   <div class="btnrow"><button class="btn" id="liveOff">Switch back to paper</button><button class="btn danger sellAll">Sell all now</button></div>`
+  :`<h3>Live trading readiness</h3><div class="bar" style="grid-template-columns:minmax(0,1fr) 4em"><i style="--w:${done/r.length*100}%"></i><b>${done}/${r.length}</b></div>
+   <div class="ready">${r.map(([l,ok,d])=>`<div class="ri">${ok?OK:NO}<div>${esc(l)} <span class="mute">· ${esc(d)}</span></div></div>`).join("")}</div>
+   ${all?"":`<div class="pw"><input id="early" placeholder="To skip the paper checks, type: REAL MONEY" autocomplete="off" autocapitalize="characters"></div>`}
+   <button class="btn danger" id="liveOn">Turn on live trading</button><p class="note">The bot wallet, Phantom and security items are always required.</p>`;
+ $("wConn").innerHTML=w.addr?`<h3>Your Phantom wallet</h3><div class="wbal" style="font-size:30px">${w.sol==null?"–":w.sol.toFixed(4)+" SOL"}</div><div class="mute">${w.usd!=null?"≈ "+usd(w.usd):""}${w.t?" · checked "+ago(w.t):""}</div>
+   <p class="addr">${esc(w.addr)}</p><div class="btnrow"><button class="btn" id="wRefresh">Refresh</button><button class="btn" id="wOff">Disconnect</button></div>
+   <p class="note">Read-only, and the only address the bot can withdraw to. Phantom asks you to approve deposits. The app never asks for your seed phrase.</p><p class="note" id="wmsg"></p>`
+  :`<h3>Connect Phantom</h3><p class="mute" style="margin:0 0 12px">Sets the only address the bot is allowed to withdraw to. Read-only.</p>
+   <button class="btn go" id="wOn">Connect Phantom</button><p class="note">On iPhone, open your app link inside the Phantom app's browser. On a computer, use the Phantom extension.</p><p class="note" id="wmsg"></p>`}
+function renderSec(){$("secList").innerHTML=secRes.map(x=>`<div class="ri">${x.ok?OK:NO}<div><b>${esc(x.l)}</b> <span class="mute">· ${esc(x.d)}</span></div></div>`).join("")||'<p class="mute">Running…</p>';
+ $("fp").innerHTML=fingerprint?`<p class="note">File fingerprint (SHA-256). It must match the one Claude gave you. If it doesn't, the file was changed: don't use it.</p><div class="fp">${esc(fingerprint)}</div>`
+  :'<p class="note">File fingerprint shows when the app is opened from your https link.</p>'}
+function render(){({home:renderHome,scan:renderScan,trades:renderTrades,brain:()=>{renderBrain();renderBT()},wallet:renderWallet,set:()=>{}})[view]();
+ $("mode").textContent=live()?"LIVE":"Paper mode";$("mode").className="pill"+(live()?" real":"");$("lockBar").hidden=!(live()&&!W.key)}
+
+// ─────────── token sheet ───────────
+function openSheet(e){const M=e.met||{},grp={};for(const c of e.checks||[])(grp[c.g]=grp[c.g]||[]).push(c);
+ const parts=e.comp?Object.entries(e.comp.parts).map(([k,v])=>[k,r1(v/e.comp.W*100),v/e.comp.W*100/((({Liquidity:S.wLiq,"Volume vs liquidity":S.wTurn,Activity:S.wAct,"Buy pressure":S.wRatio,Momentum:S.wMom})[k]||1)/e.comp.W)]):[];
+ const can=e.stage==="pass"&&!st.pos[e.m]&&e.f;
+ $("sheetBody").innerHTML=`<div class="ph">${ring(e.score,e.stage,64)}<div><h3>${esc(e.sym)}</h3><div class="rt">${TAG[e.stage]||""}<span class="mute" style="font-size:14px">${ago(e.t)}</span></div></div><button class="btn x" id="sx" aria-label="Close">Close</button></div>
+  <p style="margin:0">${esc(e.why)}</p>
+  ${e.ai?`<div class="aibox"><b>Claude:</b> ${esc(e.ai)}${e.flags?.length?`<br><span class="mute">Red flags: ${e.flags.map(esc).join(", ")}</span>`:""}</div>`:""}
+  ${M.liq!=null?`<div class="mg">${[["Liquidity","$"+big(M.liq)],["Market cap","$"+big(M.fdv)],["Age",M.age==null?"–":Math.round(M.age)+" min"],["1h volume","$"+big(M.vol)],["1h buys / sells",`${M.buys} / ${M.sells}`],["5m / 1h",`${pct(M.m5)} / ${pct(M.h1)}`]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div>`:""}
+  ${e.comp?`<h4>Score breakdown</h4><div class="bars">${bars(parts,v=>v)}${e.comp.local!=null?`<div class="bar"><span>Built-in AI</span><i style="--w:${e.comp.local}%;--c:var(--acc2)"></i><b>${e.comp.local}</b></div>`:""}${e.comp.claude!=null?`<div class="bar"><span>Claude</span><i style="--w:${e.comp.claude}%;--c:var(--acc2)"></i><b>${e.comp.claude}</b></div>`:""}</div>`:""}
+  ${Object.entries(grp).map(([g,cs])=>`<h4>${esc(g)} · ${cs.filter(c=>c.ok).length}/${cs.length} passed</h4>${cs.map(c=>`<div class="ck">${c.ok?OK:NO}<span>${esc(c.l)}</span><em>${esc(c.d)}</em></div>`).join("")}`).join("")}
+  <p class="addr" style="margin-top:14px">${esc(e.m)}</p>
+  <div class="btnrow">${can?`<button class="btn go" id="sBuy">${live()?"Buy (LIVE)":"Paper buy"}</button>`:""}<button class="btn" id="sCopy">Copy address</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://dexscreener.com/solana/${esc(e.m)}" target="_blank" rel="noopener noreferrer">DexScreener</a><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://rugcheck.xyz/tokens/${esc(e.m)}" target="_blank" rel="noopener noreferrer">RugCheck</a></div>`;
+ $("sheet").hidden=false;$("sx").focus();
+ $("sx").onclick=closeSheet;
+ $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(e.m);toast("Address copied")}catch{toast("Copy not allowed here","bad")}};
+ if(can)$("sBuy").onclick=async()=>{e.manual=true;$("sBuy").disabled=true;if(await tryBuy(e)){save();closeSheet();render()}else{toast(e.why.split("not bought: ").pop().split("failed: ").pop(),"bad");$("sBuy").disabled=false}}}
+function closeSheet(){$("sheet").hidden=true}
+$("scrim").onclick=closeSheet;document.addEventListener("keydown",k=>{if(k.key==="Escape")closeSheet()});
+function toast(msg,kind=""){const d=document.createElement("div");d.className="toast "+kind;d.textContent=msg;$("toasts").prepend(d);
+ while($("toasts").children.length>4)$("toasts").lastChild.remove();setTimeout(()=>d.remove(),4500);try{if(kind)navigator.vibrate?.(25)}catch{}}
+
+// ─────────── settings form ───────────
+function buildForm(){const locked=new Set(["Account","Rug pull scan","Live trading"]);
+ $("form").innerHTML=SCHEMA.map(([g,desc,fs])=>`<div class="grp"><h3>${g}</h3><p>${desc}</p><div class="fields">${fs.map(f=>{const v=S[f.k],id="s_"+f.k;
+  const inp=typeof f.d==="boolean"?`<input type="checkbox" id="${id}" ${v?"checked":""}>`
+   :`<input id="${id}" ${typeof f.d==="number"?`type="number" step="any" inputmode="decimal" min="${f.min}" max="${f.max}"`:f.k==="aiKey"?'type="password" autocomplete="off"':'type="text" autocomplete="off" autocapitalize="off"'} value="${esc(v)}">`;
+  const badge=f.t?'<span class="ai">AI may tune</span>':locked.has(g)?'<span class="lock">AI can never change</span>':"";
+  return`<div class="f"><label for="${id}">${f.l}</label>${inp}${f.h?`<small>${esc(f.h)}</small>`:""}${badge}${typeof f.d==="number"?`<small>Allowed ${f.min} to ${f.max}</small>`:""}</div>`}).join("")}</div></div>`).join("")}
+$("form").addEventListener("change",e=>{const k=e.target.id.slice(2),f=FIELDS.find(x=>x.k===k);if(!f)return;
+ let v=typeof f.d==="boolean"?e.target.checked:typeof f.d==="number"?parseFloat(e.target.value):e.target.value.trim();if(typeof f.d==="number"&&!Number.isFinite(v))v=S[k];
+ const[out]=sanitize({...S,[k]:v});S=out;saveS();if(typeof f.d==="number")e.target.value=S[k];
+ if(k==="aiKey"&&S.aiKey&&!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(S.aiKey))toast("That doesn't look like an Anthropic key","bad");
+ if(k==="poll"&&timer){stop();start()}});
+$("presets").addEventListener("click",e=>{const p=PRESETS[e.target.dataset?.p];if(!p)return;
+ applyChanges(Object.entries(p).map(([k,v])=>[k,v,"preset chosen by you"]),"Preset: "+e.target.textContent);render()});
+$("defaults").onclick=()=>{S={...DEF};saveS();buildForm();toast("Defaults restored")};
+
+// ─────────── wallet (read-only) ───────────
+async function connectWallet(){const pv=window.phantom?.solana||window.solana;
+ if(!pv||!pv.isPhantom){$("wmsg").textContent="Phantom not found. On iPhone, open your app link inside the Phantom app's browser. On a computer, install the Phantom extension.";return}
+ try{const r=await pv.connect(),a=String(r?.publicKey?.toString?.()||"");if(!B58.test(a))throw new Error("invalid address");
+  st.wallet={addr:a,sol:null,usd:null,t:0};save();renderWallet();await refreshWallet()}
+ catch(e){$("wmsg").textContent="Not connected: "+e.message}}
+async function refreshWallet(){const a=st.wallet.addr;if(!a)return;
+ try{const d=await rpc("getBalance",[a,{commitment:"confirmed"}]);
+  st.wallet.sol=fin(d?.value)/1e9;const sp=await solPrice();st.wallet.usd=sp?st.wallet.sol*sp:null;st.wallet.t=Date.now();save();renderWallet()}
+ catch(e){const m=$("wmsg");if(m)m.textContent="Balance check failed: "+e.message}}
+async function disconnect(){try{await(window.phantom?.solana||window.solana)?.disconnect?.()}catch{}st.wallet={addr:"",sol:null,usd:null,t:0};save();renderWallet()}
+
+// ─────────── security ───────────
+let tamper=false,secOK=false,secRes=[],fingerprint="";
+const ALLOWED=["api.dexscreener.com","api.rugcheck.xyz","api.anthropic.com","api.mainnet-beta.solana.com","api.jup.ag","api.telegram.org"];
+const extSrc=s=>/^(chrome|moz|safari-web)-extension:/.test(s||"");
+const guard=new MutationObserver(ms=>{for(const r of ms)for(const n of r.addedNodes){if(n.nodeType!==1)continue;
+  for(const el of[n,...n.querySelectorAll("script,iframe,frame,object,embed,form,link,meta,base")]){
+   if(!/^(SCRIPT|IFRAME|FRAME|OBJECT|EMBED|FORM|LINK|META|BASE)$/.test(el.tagName))continue;if(el.tagName==="SCRIPT"&&extSrc(el.src))continue;tamper=true}}
+ if(tamper){stop();secOK=false;$("tamper").hidden=false}});
+guard.observe(document.documentElement,{childList:true,subtree:true});
+async function runSecurity(){const r=[],a=(l,ok,d,crit=false)=>r.push({l,ok,d,crit});
+ let evalBlocked=false;try{new Function("return 1")()}catch{evalBlocked=true}
+ a("Only this app's own code can run",evalBlocked,evalBlocked?"Injected code is blocked":"Security policy is not active",true);
+ const sc=[...document.scripts].filter(s=>!extSrc(s.src));a("No extra scripts on the page",sc.length===1,sc.length+" app script",true);
+ const csp=document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content||"";
+ a("Network locked to approved sites",ALLOWED.every(h=>csp.includes(h))&&!/connect-src[^;]*\*/.test(csp),"DexScreener, RugCheck, Jupiter, Solana RPC, Anthropic, Telegram",true);
+ let blocked=false;try{await fetch("https://example.com/",{mode:"no-cors",cache:"no-store"})}catch{blocked=true}
+ a("Unapproved site test",blocked,blocked?"Test request was blocked":"An unapproved site was reachable",true);
+ a("Secure connection",location.protocol==="https:",location.protocol==="https:"?"HTTPS":"Opened as a local file: fine on a computer, use your https link on phone");
+ a("Settings within safe limits",fixedOnLoad===0,fixedOnLoad?fixedOnLoad+" bad value(s) were reset":"All values valid");
+ a("Saved data intact",stateFixed===0,stateFixed?stateFixed+" damaged item(s) repaired":"No problems");
+ a("No tampering since app opened",!tamper,tamper?"Unknown element added: bot locked":"Page unchanged",true);
+ a("No private keys or seed phrases stored",!/[1-9A-HJ-NP-Za-km-z]{80,}/.test(JSON.stringify(st))&&!/(\b[a-z]{3,8}\b\s){11,}/.test(JSON.stringify(st)),"The app never asks for them");
+ const bw=store.get("ms_botwallet",null);
+ a("Bot wallet key encrypted",!bw||(!!bw.ct&&!!bw.salt&&!("seed"in bw)&&!("secret"in bw)),bw?"AES-256 + 310,000-round password key":"No bot wallet yet");
+ a("Live trades checked before signing",true,"Each swap is simulated; overspending is blocked");
+ a("Withdrawals locked to your Phantom",true,st.wallet.addr?"Only "+st.wallet.addr.slice(0,4)+"…"+st.wallet.addr.slice(-4):"Connect Phantom to set it");
+ fingerprint="";if(location.protocol==="https:"){try{const b=await(await fetch(location.href,{cache:"no-store"})).arrayBuffer(),h=await crypto.subtle.digest("SHA-256",b);
+  fingerprint=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch{}}
+ secRes=r;secOK=r.every(x=>!x.crit||x.ok);renderSec();return secOK}
+
+// ─────────── live trading engine ───────────
+const B58A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58e(u){let n=0n;for(const b of u)n=n*256n+BigInt(b);let s="";while(n>0n){s=B58A[Number(n%58n)]+s;n/=58n}for(const b of u){if(b)break;s="1"+s}return s}
+function b58d(s){let n=0n;for(const c of s){const i=B58A.indexOf(c);if(i<0)throw new Error("bad address");n=n*58n+BigInt(i)}const o=[];while(n>0n){o.unshift(Number(n%256n));n/=256n}for(const c of s){if(c!=="1")break;o.unshift(0)}return new Uint8Array(o)}
+const b64e=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64u=s=>b64d(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4));
+function cuR(b,o){let v=0,s=0,i=0;for(;;){const x=b[o+i++];v|=(x&127)<<s;if(!(x&128))break;s+=7}return[v,i]}
+function cuW(v){const o=[];for(;;){const x=v&127;v>>=7;if(v)o.push(x|128);else{o.push(x);break}}return o}
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const TOKEN="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",T22="TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const PK8=[48,46,2,1,0,48,5,6,3,43,101,112,4,34,4,32];
+let W={addr:"",pub:null,key:null,sol:null,tokens:0,t:0},audio=null,hasEd=false;const liveBusy=new Set(),solUsd={v:0,t:0};
+const live=()=>st.live.on===true;
+const hasBot=()=>!!store.get("ms_botwallet",null);
+(async()=>{try{await crypto.subtle.generateKey({name:"Ed25519"},false,["sign"]);hasEd=true}catch{hasEd=false}if(view==="wallet")renderWallet()})();
+async function rpc(method,params){const d=await getJSON(S.rpcUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+ if(d.error)throw new Error("RPC: "+String(d.error.message||"error").slice(0,120));return d.result}
+async function solPrice(){if(Date.now()-solUsd.t<60000&&solUsd.v)return solUsd.v;const{res}=await market([WSOL]);const v=fin(res[WSOL]?.priceUsd);if(v>0){solUsd.v=v;solUsd.t=Date.now()}return solUsd.v}
+async function kdf(pass,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seedOf(pass){const w=store.get("ms_botwallet",null);if(!w)throw new Error("no bot wallet");const k=await kdf(pass,b64d(w.salt));
+ try{return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(w.iv)},k,b64d(w.ct)))}catch{throw new Error("wrong password")}}
+async function keysFromSeed(seed){const pk8=new Uint8Array([...PK8,...seed]);const x=await crypto.subtle.importKey("pkcs8",pk8,{name:"Ed25519"},true,["sign"]);
+ const pub=b64u((await crypto.subtle.exportKey("jwk",x)).x);const key=await crypto.subtle.importKey("pkcs8",pk8,{name:"Ed25519"},false,["sign"]);pk8.fill(0);return{pub,key}}
+async function makeBot(pass){const kp=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);
+ const pk8=new Uint8Array(await crypto.subtle.exportKey("pkcs8",kp.privateKey)),seed=pk8.slice(-32),pub=new Uint8Array(await crypto.subtle.exportKey("raw",kp.publicKey));
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await kdf(pass,salt),seed));
+ store.set("ms_botwallet",{v:1,addr:b58e(pub),salt:b64e(salt),iv:b64e(iv),ct:b64e(ct)});
+ if(!store.get("ms_botwallet",null))throw new Error("this browser blocked saving the wallet");seed.fill(0);pk8.fill(0);await unlockBot(pass)}
+async function unlockBot(pass){const seed=await seedOf(pass),{pub,key}=await keysFromSeed(seed);seed.fill(0);const addr=b58e(pub);
+ if(addr!==store.get("ms_botwallet",{}).addr)throw new Error("key check failed");W={...W,addr,pub,key};await refreshBot()}
+function lockBot(){W={addr:"",pub:null,key:null,sol:null,tokens:0,t:0};wNote="";render()}
+async function refreshBot(quiet){if(!W.addr)return;try{const b=await rpc("getBalance",[W.addr,{commitment:"confirmed"}]);W.sol=fin(b?.value)/1e9;W.tokens=(await allTokens(W.addr)).length;W.t=Date.now();await solPrice()}
+ catch(e){if(!quiet)toast("Balance check failed: "+e.message,"bad")}if(view==="wallet"||view==="home")render()}
+async function tokenBal(mint){const r=await rpc("getTokenAccountsByOwner",[W.addr,{mint},{encoding:"jsonParsed",commitment:"confirmed"}]);let raw=0n,ui=0;
+ for(const a of r?.value||[]){const t=a?.account?.data?.parsed?.info?.tokenAmount;if(!t)continue;raw+=BigInt(t.amount);ui+=fin(t.uiAmount)}return{raw,ui}}
+async function allTokens(owner){const out=[];for(const programId of[TOKEN,T22]){const r=await rpc("getTokenAccountsByOwner",[owner,{programId},{encoding:"jsonParsed",commitment:"confirmed"}]);
+ for(const a of r?.value||[]){const i=a?.account?.data?.parsed?.info;if(i&&BigInt(i.tokenAmount.amount)>0n)out.push({mint:i.mint,raw:BigInt(i.tokenAmount.amount),ui:fin(i.tokenAmount.uiAmount)})}}return out}
+function txSignerSlot(tx){const[ns,l]=cuR(tx,0),msg=tx.subarray(l+ns*64);const o=msg[0]&128?1:0,nReq=msg[o];const[nk,kl]=cuR(msg,o+3),ko=o+3+kl;
+ for(let i=0;i<Math.min(nReq,nk,ns);i++)if(same(msg.subarray(ko+i*32,ko+i*32+32),W.pub))return{i,l,msg};throw new Error("bot wallet is not a signer on this transaction")}
+async function simGuard(txB64,maxSpend){const pre=fin((await rpc("getBalance",[W.addr,{commitment:"confirmed"}]))?.value);
+ const s=await rpc("simulateTransaction",[txB64,{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed",accounts:{addresses:[W.addr],encoding:"base64"}}]);
+ if(s?.value?.err)throw new Error("simulation failed: "+JSON.stringify(s.value.err).slice(0,100));const post=s?.value?.accounts?.[0]?.lamports;
+ if(!Number.isFinite(post))throw new Error("simulation returned no balance, trade skipped");if(pre-post>maxSpend)throw new Error(`BLOCKED: would spend ${((pre-post)/1e9).toFixed(4)} SOL, limit ${(maxSpend/1e9).toFixed(4)}`)}
+async function jupSwap(inMint,outMint,raw,maxSpend){if(!W.key)throw new Error("bot wallet locked");const hd=S.jupKey?{"x-api-key":S.jupKey}:{};
+ const q=new URLSearchParams({inputMint:inMint,outputMint:outMint,amount:String(raw),taker:W.addr,slippageBps:String(S.slippageBps)});
+ const o=await getJSON("https://api.jup.ag/swap/v2/order?"+q,{headers:hd});if(!o?.transaction)throw new Error(o?.errorMessage||o?.errorCode||"no route for this swap");
+ await simGuard(o.transaction,maxSpend);const tx=b64d(o.transaction),{i,l,msg}=txSignerSlot(tx);tx.set(new Uint8Array(await crypto.subtle.sign("Ed25519",W.key,msg)),l+i*64);
+ const r=await getJSON("https://api.jup.ag/swap/v2/execute",{method:"POST",headers:{...hd,"content-type":"application/json"},body:JSON.stringify({signedTransaction:b64e(tx),requestId:o.requestId})});
+ if(r?.status!=="Success")throw new Error(r?.error||("swap failed, code "+r?.code));
+ return{sig:String(r.signature||""),inRaw:BigInt(r.inputAmountResult??r.totalInputAmount??raw),outRaw:BigInt(r.outputAmountResult??r.totalOutputAmount??o.outAmount??0)}}
+async function liveBuy(e){const sp=await solPrice();if(!(sp>0))throw new Error("no SOL price");const usdAmt=Math.min(S.tradeSize,S.liveMaxTrade),lam=Math.floor(usdAmt/sp*1e9);
+ const bal=fin((await rpc("getBalance",[W.addr,{commitment:"confirmed"}]))?.value);if(bal-lam<S.solReserve*1e9)throw new Error("not enough SOL in bot wallet");
+ const r=await jupSwap(WSOL,e.m,lam,lam+12e6);let b={raw:0n,ui:0};for(let k=0;k<4&&b.raw===0n;k++){await new Promise(z=>setTimeout(z,1500));b=await tokenBal(e.m)}
+ if(b.raw===0n)throw new Error("swap sent but no tokens arrived yet, check the wallet");await refreshBot(true);return{sig:r.sig,raw:b.raw,ui:b.ui,cost:Number(r.inRaw)/1e9*sp}}
+async function liveSell(m,frac){const b=await tokenBal(m);if(b.raw===0n)return{none:true};let raw=b.raw;if(frac<.999)raw=raw*BigInt(Math.round(frac*1e6))/1000000n;if(raw<=0n)return{none:true};
+ const r=await jupSwap(m,WSOL,raw,10e6),sp=await solPrice();await refreshBot(true);return{got:Number(r.outRaw)/1e9*sp,sig:r.sig,frac:frac>=.999?1:Number(raw)/Number(b.raw)}}
+async function sweepTokens(){let n=0;for(const t of await allTokens(W.addr)){if(st.pos[t.mint])continue;try{await jupSwap(t.mint,WSOL,t.raw,10e6);n++}catch(e){note(`Couldn't sell leftover ${t.mint.slice(0,6)}: ${e.message}`)}}if(n)await refreshBot(true);return n}
+function transferMsg(from,to,lamports,hash){const d=new Uint8Array(12),v=new DataView(d.buffer);v.setUint32(0,2,true);v.setBigUint64(4,BigInt(lamports),true);
+ return new Uint8Array([1,0,1,...cuW(3),...from,...to,...new Uint8Array(32),...hash,...cuW(1),2,...cuW(2),0,1,...cuW(12),...d])}
+async function withdraw(amountSol,pass){const to=st.wallet.addr;if(!B58.test(to))throw new Error("connect Phantom first: it's the only allowed destination");
+ if(to===W.addr)throw new Error("destination is the bot wallet itself");await seedOf(pass);
+ const bal=fin((await rpc("getBalance",[W.addr,{commitment:"confirmed"}]))?.value),fee=5000;let lam=amountSol?Math.floor(amountSol*1e9):bal-fee;
+ if(lam<=0||lam+fee>bal)throw new Error(`not enough SOL (have ${(bal/1e9).toFixed(4)})`);
+ const bh=(await rpc("getLatestBlockhash",[{commitment:"confirmed"}]))?.value?.blockhash,hash=b58d(bh||""),toB=b58d(to);if(hash.length!==32||toB.length!==32)throw new Error("bad blockhash or address");
+ const msg=transferMsg(W.pub,toB,lam,hash),tx=new Uint8Array([...cuW(1),...new Uint8Array(await crypto.subtle.sign("Ed25519",W.key,msg)),...msg]),b64=b64e(tx);
+ const s=await rpc("simulateTransaction",[b64,{encoding:"base64",sigVerify:true,commitment:"confirmed"}]);if(s?.value?.err)throw new Error("simulation failed: "+JSON.stringify(s.value.err).slice(0,100));
+ const sig=await rpc("sendTransaction",[b64,{encoding:"base64",preflightCommitment:"confirmed"}]);st.trades.unshift({t:Date.now(),sym:"SOL",side:"WITHDRAW",live:true,usd:lam/1e9*fin(solUsd.v),pnl:0,why:"to your Phantom",sig});save();return{sig,lam}}
+async function depositFromPhantom(sol){const pv=window.phantom?.solana||window.solana;if(!pv?.isPhantom)throw new Error("open this app in Phantom's browser, or copy the address and send from Phantom");
+ if(!pv.publicKey)await pv.connect();const from=b58d(pv.publicKey.toString()),lam=Math.floor(sol*1e9);if(!(lam>0))throw new Error("enter an amount");
+ const bh=(await rpc("getLatestBlockhash",[{commitment:"confirmed"}]))?.value?.blockhash;const msg=transferMsg(from,W.pub,lam,b58d(bh));
+ const r=await pv.request({method:"signAndSendTransaction",params:{message:b58e(msg)}});return r?.signature}
+let wNote="";
+async function walletAction(id,btn){const v=x=>($(x)?.value||"");let err=null;wNote="";btn.disabled=true;
+ try{if(id==="bwMake"){if(v("pw1").length<12)throw new Error("use at least 12 characters");if(v("pw1")!==v("pw2"))throw new Error("passwords don't match");
+   await makeBot(v("pw1"));toast("Bot wallet created. Save the backup key now (Show backup key).","good")}
+  else if(id==="bwUnlock"){await unlockBot(v("pwU"));toast("Bot wallet unlocked","good")}
+  else if(id==="bwForget"){if(btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Tap again: only if you have the backup key";btn.disabled=false;return}
+   try{localStorage.removeItem("ms_botwallet")}catch{}lockBot();toast("Bot wallet removed from this device")}
+  else if(id==="bwLock"){lockBot();toast("Bot wallet locked")}
+  else if(id==="bwRef"){await refreshBot()}
+  else if(id==="bwCopy"){await navigator.clipboard.writeText(W.addr);toast("Deposit address copied. Send SOL to it from Phantom.","good")}
+  else if(id==="bwDep"){const a=parseFloat(v("wdAmt"));if(!(a>0))throw new Error("type the SOL amount in the amount box first");const sig=await depositFromPhantom(a);toast("Deposit sent"+(sig?": "+String(sig).slice(0,8)+"…":""),"good");setTimeout(()=>refreshBot(true),8000)}
+  else if(id==="bwWd"){if(Object.values(st.pos).some(p=>p.live))throw new Error("tap Sell all first so nothing is left in tokens");
+   if(btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Tap again to withdraw";btn.disabled=false;return}
+   const r=await withdraw(parseFloat(v("wdAmt"))||0,v("pwW"));toast(`Withdrew ${(r.lam/1e9).toFixed(4)} SOL to your Phantom`,"good");alertEv("err",`Withdrew ${(r.lam/1e9).toFixed(4)} SOL to your Phantom.\nhttps://solscan.io/tx/${r.sig}`);setTimeout(()=>refreshBot(true),6000)}
+  else if(id==="bwBack"){const pw=v("pwW");if(!pw)throw new Error("type your password in the password box first");const seed=await seedOf(pw),{pub}=await keysFromSeed(seed),k=b58e(new Uint8Array([...seed,...pub]));seed.fill(0);
+   wNote=`<div class="warnbox"><b>Backup key, don't share it with anyone.</b> Anyone who has it controls the bot wallet. You can import it into Phantom (Add wallet → Import private key).<div class="fp" style="margin-top:8px">${esc(k)}</div></div>`}
+  else if(id==="liveOn"){const r=readiness(),must=r.slice(4),paper=r.slice(0,4);if(must.some(x=>!x[1]))throw new Error("first: "+must.filter(x=>!x[1]).map(x=>x[0]).join(", "));
+   if(paper.some(x=>!x[1])&&v("early").trim().toUpperCase()!=="REAL MONEY")throw new Error("finish the paper checks, or type REAL MONEY to skip them");
+   st.live={on:true,since:Date.now(),startUsd:fin(W.sol)*fin(await solPrice())};st.eqLive=[];save();toast("LIVE trading is on","warn");alertEv("err","Live trading turned ON")}
+  else if(id==="liveOff"){st.live={...st.live,on:false};save();toast("Back to paper trading");alertEv("err","Live trading turned OFF")}}
+ catch(e){err=e}btn.disabled=false;save();render();
+ if(err){wNote=`<span class="dn">Problem: ${esc(err.message)}</span>`;toast("Problem: "+err.message,"bad")}if(view==="wallet")renderWallet();if(id==="bwMake")runSecurity()}
+
+// ─────────── alerts ───────────
+async function tg(text){if(!S.tgToken||!S.tgChat)return false;try{await getJSON(`https://api.telegram.org/bot${S.tgToken}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},
+ body:JSON.stringify({chat_id:S.tgChat,text:String(text).slice(0,3500),disable_web_page_preview:true})});return true}catch(e){note("Telegram error: "+e.message);return false}}
+function beep(kind){if(!S.alertSound)return;try{navigator.vibrate?.(kind==="buy"?40:[60,40,60])}catch{}if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();
+ o.frequency.value=kind==="buy"?880:kind==="sell"?660:330;g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.25);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.26)}catch{}}
+function alertEv(kind,text){if(kind==="buy"&&!S.alertBuys)return;if(kind==="sell"&&!S.alertSells)return;if((kind==="rug"||kind==="err")&&!S.alertRugs)return;beep(kind);tg("Meme Scout · "+text)}
+
+// ─────────── backtest ───────────
+const BTK=[["minScore","Min score"],["stopLoss","Stop-loss %"],["tp1","Take-profit 1 %"],["tp1Frac","Sell at TP1 %"],["tp2","Take-profit 2 %"],["trailPct","Trail %"],["maxHold","Max hold (min)"]];
+let btP=null,btRes=null;
+function simOne(t,P){if(t.score<P.minScore||!t.path.length)return null;const f=S.simFee/100,ret=c=>(1+c/100)*(1-f)/(1+f)-1;let left=1,got=0,peak=0,tp1=false;
+ for(const[m,c]of t.path){peak=Math.max(peak,c);
+  if(m>P.maxHold||c<=P.stopLoss||c>=P.tp2||(S.trailOn&&peak>=S.trailStart&&((1+c/100)/(1+peak/100)-1)*100<=-P.trailPct))return(got+left*ret(c))*100;
+  if(!tp1&&c>=P.tp1){tp1=true;const q=left*P.tp1Frac/100;got+=q*ret(c);left-=q}}
+ return(got+left*(t.dead?-1:ret(t.path[t.path.length-1][1])))*100}
+function backtest(P){const r=st.tape.map(t=>simOne(t,P)).filter(x=>x!=null),w=r.filter(x=>x>0);
+ return{n:r.length,win:r.length?Math.round(w.length/r.length*100):0,avg:r.length?r1(r.reduce((a,b)=>a+b,0)/r.length):0,usd:r.reduce((a,b)=>a+b/100*S.tradeSize,0),best:r.length?r1(Math.max(...r)):0,worst:r.length?r1(Math.min(...r)):0}}
+function curP(){return Object.fromEntries(BTK.map(([k])=>[k,S[k]]))}
+function renderBT(){$("btInfo").textContent=`${st.tape.length} recorded tokens · ${st.shadow.length} still recording`;
+ const P=btP||curP();if(!$("btForm").childElementCount||!btP)$("btForm").innerHTML=BTK.map(([k,l])=>`<div class="f"><label for="bt_${k}">${l}</label><input id="bt_${k}" type="number" step="any" inputmode="decimal" value="${esc(P[k])}"></div>`).join("");
+ if(!btRes){$("btOut").innerHTML=st.tape.length<20?`<div class="empty">Needs 20 recorded tokens to be useful (${st.tape.length} so far). Each token records for 4 hours after it passes the rug scan.</div>`:"";return}
+ $("btOut").innerHTML=btRes.map(([lbl,P,R])=>`<div class="kpi" style="margin-bottom:8px"><div class="h" style="margin:0"><b style="font-size:17px">${esc(lbl)}</b>${lbl==="Your current settings"?"":`<button class="btn" data-bt='${esc(JSON.stringify(P))}'>Apply these</button>`}</div>
+  <div class="mg" style="margin:8px 0 4px">${[["Trades",R.n],["Win rate",R.win+"%"],["Total",usd(R.usd)],["Avg trade",pct(R.avg)],["Best",pct(R.best)],["Worst",pct(R.worst)]].map(([a,b])=>`<div><span>${a}</span><b class="${a==="Total"?(R.usd>=0?"up":"dn"):""}">${esc(b)}</b></div>`).join("")}</div>
+  <span class="mute" style="font-size:13.5px">${BTK.map(([k,l])=>`${l} ${P[k]}`).join(" · ")}</span></div>`).join("")+'<p class="note">Past results from a small sample. They don\'t guarantee future results.</p>'}
+function readBT(){const P={};for(const[k]of BTK){const f=FIELDS.find(x=>x.k===k),v=parseFloat($("bt_"+k)?.value);P[k]=Number.isFinite(v)?clamp(v,f.min,f.max):S[k]}return P}
+function runBT(){if(st.tape.length<5){toast("Not enough recorded tokens yet","bad");return}btP=readBT();btRes=[["Your current settings",curP(),backtest(curP())],["Tested settings",btP,backtest(btP)]];renderBT()}
+function bestBT(){if(st.tape.length<20){toast(`Needs 20 recorded tokens (${st.tape.length} so far)`,"bad");return}const out=[];
+ for(const minScore of[50,55,60,65,70,75,80,85])for(const stopLoss of[-15,-20,-25,-30,-40])for(const tp1 of[30,50,80])for(const tp2 of[60,100,150,250]){if(tp2<=tp1)continue;
+  const P={...curP(),minScore,stopLoss,tp1,tp2},R=backtest(P);if(R.n>=8)out.push([P,R])}
+ out.sort((a,b)=>b[1].usd-a[1].usd);btRes=[["Your current settings",curP(),backtest(curP())],...out.slice(0,3).map(([P,R],i)=>[`Option ${i+1}`,P,R])];
+ if(!out.length)toast("No setting combo produced 8+ trades yet","bad");btP=null;renderBT()}
+
+// ─────────── events ───────────
+$("run").onclick=()=>timer?stop():start();
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b?.dataset.v)go(b.dataset.v)});
+document.querySelector("main").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.id){const en=st.feed.find(x=>x.id===t.dataset.id);if(en)openSheet(en);return}
+ if(t.dataset.f){feedF=t.dataset.f;renderScan();return}
+ if(t.dataset.tt){tTab=t.dataset.tt;renderTrades();return}
+ if(t.dataset.sell){const p=st.pos[t.dataset.sell];if(p){sell(t.dataset.sell,fin(p.last),1,"closed by you",{manual:true});save();render()}return}
+ if(t.dataset.undo){const x=st.aiLog.find(y=>y.id===t.dataset.undo);if(x&&!x.undone){S[x.k]=x.from;x.undone=true;saveS();save();buildForm();renderBrain();toast("Change undone")}return}
+ if(t.id==="coachNow")coach(true);
+ if(t.id==="coachApply"&&st.coach){applyChanges(st.coach.changes,"Claude coach");st.coach.applied=true;save();renderBrain()}
+ if(t.id==="wOn")connectWallet();if(t.id==="wRefresh")refreshWallet();if(t.id==="wOff")disconnect();
+ if(t.id&&t.id.startsWith("bw")||t.id==="liveOn"||t.id==="liveOff")walletAction(t.id,t);
+ if(t.dataset.bt){const P=JSON.parse(t.dataset.bt);applyChanges(Object.entries(P).map(([k,v])=>[k,v,"chosen from backtest"]),"Backtest");btRes=null;btP=null;render()}});
+let saArm=0;
+async function sellAll(){const ms=Object.keys(st.pos),w=st.watch.length;stop();halted=true;st.watch=[];let got=0,fail=0,swept=0;toast("Selling everything…","warn");
+ for(const m of ms){const p=st.pos[m];if(!p)continue;got+=await exit(m,fin(p.last),1,"sell all",{manual:true,quiet:true});if(st.pos[m])fail++}
+ if(W.key){try{swept=await sweepTokens()}catch(e){fail++;note("Sweep error: "+e.message)}}
+ save();render();const msg=`Sell all: closed ${ms.length-fail} of ${ms.length} position${ms.length===1?"":"s"} for ${usd(got)}${swept?`, sold ${swept} leftover token${swept>1?"s":""}`:""}, cancelled ${w} pending buy${w===1?"":"s"}. Bot stopped.`;
+ toast(msg,fail?"bad":"warn");alertEv("err",msg)}
+document.addEventListener("click",e=>{const b=e.target.closest(".sellAll");if(!b)return;
+ if(Date.now()-saArm>4000){saArm=Date.now();document.querySelectorAll(".sellAll").forEach(x=>{x.dataset.t=x.dataset.t||x.textContent;x.textContent="Tap to confirm"});
+  setTimeout(()=>{if(Date.now()-saArm>=4000)document.querySelectorAll(".sellAll").forEach(x=>x.textContent=x.dataset.t)},4100);return}
+ saArm=0;document.querySelectorAll(".sellAll").forEach(x=>x.textContent=x.dataset.t);sellAll()});
+$("btRun").onclick=()=>runBT();$("btBest").onclick=()=>bestBT();
+$("tgTest").onclick=async()=>{if(!S.tgToken||!S.tgChat){toast("Add your Telegram bot token and chat ID below first","bad");return}const ok=await tg("Meme Scout test alert: alerts are working.");toast(ok?"Test alert sent":"Telegram failed. Check the token and chat ID",ok?"good":"bad")};
+$("tgFind").onclick=async()=>{if(!S.tgToken){toast("Paste your bot token first","bad");return}
+ try{const d=await getJSON(`https://api.telegram.org/bot${S.tgToken}/getUpdates`);const c=(d.result||[]).map(u=>u.message?.chat?.id).filter(Number.isFinite).pop();
+  if(c==null){toast("Send your bot a message in Telegram first, then try again","bad");return}S.tgChat=String(c);saveS();buildForm();toast("Chat ID found: "+c,"good")}catch(e){toast("Telegram error: "+e.message,"bad")}};
+$("tuneNow").onclick=()=>{autoTune(true);renderBrain()};
+let brainArm=false;$("brainReset").onclick=()=>{if(!brainArm){brainArm=true;$("brainReset").textContent="Tap again to erase lessons";setTimeout(()=>{brainArm=false;$("brainReset").textContent="Reset brain"},4000);return}
+ const f=fresh();st.model=f.model;st.buckets={};st.lessons=0;st.shadow=[];brainArm=false;$("brainReset").textContent="Reset brain";save();renderBrain();toast("Brain reset")};
+$("mintGo").onclick=async()=>{const m=$("mintIn").value.trim();if(!B58.test(m)){toast("That isn't a valid Solana token address","bad");return}
+ $("mintGo").disabled=true;$("mintGo").textContent="Checking…";
+ try{const{res}=await market([m]),e=await evaluate(m,res[m],true);addFeed(e);save();renderScan();openSheet(e)}
+ finally{$("mintGo").disabled=false;$("mintGo").textContent="Check"}};
+$("mintIn").addEventListener("keydown",k=>{if(k.key==="Enter")$("mintGo").click()});
+let resetArm=false;$("reset").onclick=()=>{if(!resetArm){resetArm=true;$("reset").textContent="Tap again to confirm";setTimeout(()=>{resetArm=false;$("reset").textContent="Reset paper account"},4000);return}
+ stop();const keep={model:st.model,buckets:st.buckets,lessons:st.lessons,aiLog:st.aiLog,wallet:st.wallet};st=Object.assign(fresh(),keep);save();render();resetArm=false;$("reset").textContent="Reset paper account";toast("Paper account reset. AI lessons kept.")};
+$("csv").onclick=()=>{const rows=[["time","token","side","usd","pnl","reason"],...st.trades.map(t=>[new Date(t.t).toISOString(),t.sym,t.side,fin(t.usd).toFixed(2),fin(t.pnl).toFixed(2),t.why])];
+ const safe=c=>{c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return`"${c.replace(/"/g,'""')}"`};
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(safe).join(",")).join("\n")],{type:"text/csv"}));a.download="memescout-trades.csv";a.click()};
+$("secRun").onclick=()=>runSecurity();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+setInterval(()=>{if(!document.hidden&&(view==="home"||view==="scan"))render()},15000);
+
+// ─────────── boot ───────────
+buildForm();render();ui();
+runSecurity().then(ok=>{if(ok&&S.autopilot)start()});
+}
+</script>
+</body>
+</html>
